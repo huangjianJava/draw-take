@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RecordingFrameState } from './hooks/useRecordingFrame';
 import CameraBubble from './components/CameraBubble';
 import RecordingDock from './components/RecordingDock';
 import RecordingRangePreview from './components/RecordingRangePreview';
@@ -37,6 +38,8 @@ function App() {
   const [shouldStartCountdown, setShouldStartCountdown] = useState(false);
   const [recordingCameraOverlayPosition, setRecordingCameraOverlayPosition] =
     useState<RecordingCameraOverlayPosition | undefined>();
+  const [recordingFrameState, setRecordingFrameState] =
+    useState<RecordingFrameState | undefined>();
   const [recordingSettings, setRecordingSettings] = useState<RecordingSettings>(
     () => loadRecordingSettings(),
   );
@@ -248,6 +251,7 @@ function App() {
           }
           cameraPosition={recordingCameraOverlayPosition}
           onCameraPositionChange={setRecordingCameraOverlayPosition}
+          onFrameStateChange={setRecordingFrameState}
           onCancel={handleCancelRangePreview}
           onConfirm={handleConfirmRangePreview}
         />
