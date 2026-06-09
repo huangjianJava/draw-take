@@ -5,6 +5,10 @@ import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import {
+  useRecordingFrame,
+  type RecordingFrameState,
+} from '../hooks/useRecordingFrame';
 import type { RecordingCameraOverlayPosition } from '../features/recording/recordingCameraOverlay';
 import type { RecordingCanvasSize } from '../features/settings/recordingSettings';
 
@@ -13,6 +17,7 @@ type RecordingRangePreviewProps = {
   cameraStream?: MediaStream;
   cameraPosition?: RecordingCameraOverlayPosition;
   onCameraPositionChange?: (position: RecordingCameraOverlayPosition) => void;
+  onFrameStateChange?: (state: RecordingFrameState) => void;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -20,11 +25,14 @@ type RecordingRangePreviewProps = {
 const RECORDING_RANGE_CAMERA_SIZE = 144;
 const RECORDING_RANGE_CAMERA_MARGIN = 32;
 
+type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
 function RecordingRangePreview({
   canvasSize,
   cameraStream,
   cameraPosition,
   onCameraPositionChange,
+  onFrameStateChange,
   onCancel,
   onConfirm,
 }: RecordingRangePreviewProps) {
@@ -33,16 +41,28 @@ function RecordingRangePreview({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDraggingCamera, setIsDraggingCamera] = useState(false);
 
+  const {
+    frameState,
+    isDraggingFrame,
+    handleFrameDragStart,
+    handleCornerDragStart,
+  } = useRecordingFrame({ canvasSize });
+
   useEffect(() => {
     if (videoRef.current) {
       videoRef.current.srcObject = cameraStream ?? null;
     }
   }, [cameraStream]);
 
-  const handleCameraMouseDown = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+  // 通知 App 层框状态变化
+  useEffect(() => {
+    onFrameStateChange?.(frameState);
+  }, [frameState, onFrameStateChange]);
 
+  const handleCameraMouseDown = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
     setDragOffset({
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
@@ -50,6 +70,23 @@ function RecordingRangePreview({
     setIsDraggingCamera(true);
   };
 
+  const handleFrameMouseDown = (event: ReactMouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (
+      target.classList.contains('recording-range-corner') ||
+      target.classList.contains('recording-range-camera') ||
+      target.closest('.recording-range-camera')
+    ) {
+      return;
+    }
+    handleFrameDragStart(event);
+  };
+
+  const handleCornerMouseDown = (corner: Corner, event: ReactMouseEvent) => {
+    handleCornerDragStart(corner, event);
+  };
+
+  // 摄像头拖动逻辑
   useEffect(() => {
     if (!isDraggingCamera) {
       return undefined;
@@ -57,10 +94,7 @@ function RecordingRangePreview({
 
     const handleMouseMove = (event: MouseEvent) => {
       const frameRect = frameRef.current?.getBoundingClientRect();
-
-      if (!frameRect) {
-        return;
-      }
+      if (!frameRect) return;
 
       const minLeft = RECORDING_RANGE_CAMERA_MARGIN;
       const minTop = RECORDING_RANGE_CAMERA_MARGIN;
@@ -100,6 +134,16 @@ function RecordingRangePreview({
     };
   }, [dragOffset.x, dragOffset.y, isDraggingCamera, onCameraPositionChange]);
 
+  const frameWidth = canvasSize.width * frameState.scale;
+  const frameHeight = canvasSize.height * frameState.scale;
+
+  const corners: Corner[] = [
+    'top-left',
+    'top-right',
+    'bottom-left',
+    'bottom-right',
+  ];
+
   return (
     <section
       className="recording-range-preview"
@@ -113,14 +157,23 @@ function RecordingRangePreview({
         aria-label="录制内容范围"
         style={
           {
-            '--recording-frame-ratio': `${canvasSize.width} / ${canvasSize.height}`,
+            position: 'absolute',
+            left: frameState.position.x,
+            top: frameState.position.y,
+            width: frameWidth,
+            height: frameHeight,
+            cursor: isDraggingFrame ? 'grabbing' : 'grab',
           } as CSSProperties
         }
+        onMouseDown={handleFrameMouseDown}
       >
-        <span className="recording-range-corner recording-range-corner-top-left" />
-        <span className="recording-range-corner recording-range-corner-top-right" />
-        <span className="recording-range-corner recording-range-corner-bottom-left" />
-        <span className="recording-range-corner recording-range-corner-bottom-right" />
+        {corners.map((corner) => (
+          <span
+            key={corner}
+            className={`recording-range-corner recording-range-corner-${corner}`}
+            onMouseDown={(e) => handleCornerMouseDown(corner, e)}
+          />
+        ))}
         <span className="recording-range-label">最终视频内容范围</span>
         {cameraStream && cameraPosition ? (
           <button

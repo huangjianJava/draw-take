@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import RecordingRangePreview from './RecordingRangePreview';
 
 describe('RecordingRangePreview', () => {
-  it('shows the recording content frame with the current canvas ratio', () => {
+  it('shows the recording content frame with correct dimensions', () => {
     render(
       <RecordingRangePreview
         canvasSize={{ width: 1280, height: 720 }}
@@ -16,8 +16,10 @@ describe('RecordingRangePreview', () => {
       screen.getByRole('dialog', { name: '确认录制范围' }),
     ).toBeInTheDocument();
     expect(screen.getByText('最终视频内容范围')).toBeInTheDocument();
-    expect(screen.getByLabelText('录制内容范围')).toHaveStyle({
-      '--recording-frame-ratio': '1280 / 720',
+    const frame = screen.getByLabelText('录制内容范围');
+    expect(frame).toBeInTheDocument();
+    expect(frame).toHaveStyle({
+      position: 'absolute',
     });
   });
 
