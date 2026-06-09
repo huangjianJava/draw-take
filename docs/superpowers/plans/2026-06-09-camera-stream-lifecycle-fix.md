@@ -13,6 +13,7 @@
 ## 文件结构
 
 **修改文件：**
+
 - `src/components/CameraBubble.tsx` — 移除 useEffect 清理函数中的 stopMediaSession 调用
 - `src/App.tsx` — 添加应用卸载清理 useEffect，handleSettingsChange 中调用 stopMediaSession
 - `src/App.test.tsx` — 新增测试覆盖
@@ -22,6 +23,7 @@
 ### Task 1: 移除 CameraBubble 中的媒体流清理逻辑
 
 **Files:**
+
 - Modify: `src/components/CameraBubble.tsx:49-52`
 
 - [ ] **Step 1: 移除 CameraBubble 中的 stopMediaSession 清理 useEffect**
@@ -41,9 +43,7 @@ useEffect(() => {
 
 ```tsx
 // 修改导入，移除 stopMediaSession
-import {
-  type MediaSessionState,
-} from '../features/media/mediaService';
+import { type MediaSessionState } from '../features/media/mediaService';
 ```
 
 修改后的导入应为：
@@ -73,6 +73,7 @@ CameraBubble 不再管理媒体流的停止，由 App 层统一处理。
 ### Task 2: 在 App 层添加应用卸载时的媒体流清理
 
 **Files:**
+
 - Modify: `src/App.tsx`
 
 - [ ] **Step 1: 添加导入 stopMediaSession**
@@ -140,6 +141,7 @@ git commit -m "feat: add media session cleanup on app unmount
 ### Task 3: 在用户关闭摄像头时停止媒体流
 
 **Files:**
+
 - Modify: `src/App.tsx:162-171`
 
 - [ ] **Step 1: 在 handleSettingsChange 中调用 stopMediaSession**
@@ -178,6 +180,7 @@ git commit -m "feat: stop media session when user disables camera
 ### Task 4: 新增测试 - 应用卸载时停止媒体流
 
 **Files:**
+
 - Modify: `src/App.test.tsx`
 
 - [ ] **Step 1: 编写测试 - 应用卸载时停止媒体流**
@@ -234,6 +237,7 @@ git commit -m "test: add test for media session cleanup on unmount"
 ### Task 5: 新增测试 - 用户关闭摄像头时停止媒体流
 
 **Files:**
+
 - Modify: `src/App.test.tsx`
 
 - [ ] **Step 1: 编写测试 - 用户在设置面板关闭摄像头时停止媒体流**
@@ -285,6 +289,7 @@ git commit -m "test: add test for camera stop when user disables from settings"
 ### Task 6: 新增测试 - 录制范围预览显示时摄像头流不被停止
 
 **Files:**
+
 - Modify: `src/App.test.tsx`
 
 - [ ] **Step 1: 编写测试 - 录制范围预览显示时摄像头流不被停止**
@@ -365,6 +370,7 @@ Expected: 构建成功
 ## 自检清单
 
 **Spec 覆盖检查：**
+
 - [x] 移除 CameraBubble 中的 stopMediaSession 清理 → Task 1
 - [x] App 层应用卸载清理 → Task 2
 - [x] handleSettingsChange 中关闭摄像头时停止媒体流 → Task 3
@@ -373,11 +379,13 @@ Expected: 构建成功
 - [x] 测试：录制范围预览不停止媒体流 → Task 6
 
 **Placeholder 检查：**
+
 - 无 TBD、TODO、fill in details 等占位符
 - 所有代码步骤包含完整代码
 - 所有命令包含预期输出说明
 
 **类型一致性检查：**
+
 - `mediaSession` 类型为 `MediaSessionState | null`
 - `stopMediaSession` 参数类型为 `MediaSessionState | null`
 - 所有引用一致

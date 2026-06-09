@@ -6,6 +6,7 @@ import SettingsPanel from './components/SettingsPanel';
 import ExportDialog from './features/exporting/ExportDialog';
 import {
   requestMediaSession,
+  stopMediaSession,
   type MediaSessionState,
 } from './features/media/mediaService';
 import RecordingCanvas from './features/recording/RecordingCanvas';
@@ -58,11 +59,14 @@ function App() {
 
   useEffect(() => {
     return () => {
+      if (mediaSession) {
+        stopMediaSession(mediaSession);
+      }
       if (recordingPreviewUrlRef.current) {
         URL.revokeObjectURL(recordingPreviewUrlRef.current);
       }
     };
-  }, []);
+  }, [mediaSession]);
 
   const updateRecordingSettings = useCallback((settings: RecordingSettings) => {
     setRecordingSettings(settings);
@@ -160,6 +164,7 @@ function App() {
       updateRecordingSettings(nextSettings);
 
       if (shouldDisableCamera) {
+        stopMediaSession(mediaSession);
         setMediaSession((prev) => ({
           audioStream: prev?.audioStream,
           camera: {

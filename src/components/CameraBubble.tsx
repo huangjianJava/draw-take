@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
-import {
-  type MediaSessionState,
-  stopMediaSession,
-} from '../features/media/mediaService';
+import type { MediaSessionState } from '../features/media/mediaService';
 import { useDraggable } from '../hooks/useDraggable';
 
 type CameraBubbleProps = {
@@ -44,12 +41,6 @@ function CameraBubble({ session = null }: CameraBubbleProps) {
       videoRef.current.srcObject = session?.cameraStream ?? null;
     }
   }, [session?.cameraStream]);
-
-  useEffect(() => {
-    return () => {
-      stopMediaSession(session);
-    };
-  }, [session]);
 
   if (!isCameraReady && !warning) {
     return null;

@@ -435,4 +435,85 @@ describe('App', () => {
       getContextSpy.mockRestore();
     }
   });
+
+  it('stops media session on app unmount', async () => {
+    const cameraStop = vi.fn();
+    const audioStop = vi.fn();
+    const cameraStream = {
+      getTracks: vi.fn(() => [{ stop: cameraStop }]),
+    } as unknown as MediaStream;
+    const audioStream = {
+      getTracks: vi.fn(() => [{ stop: audioStop }]),
+    } as unknown as MediaStream;
+
+    vi.mocked(requestMediaSession).mockResolvedValueOnce({
+      stream: cameraStream,
+      cameraStream,
+      audioStream,
+      camera: { status: 'ready' },
+      microphone: { status: 'ready' },
+    });
+
+    const { unmount } = render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+    await screen.findByLabelText('摄像头真人预览');
+
+    unmount();
+
+    expect(cameraStop).toHaveBeenCalled();
+    expect(audioStop).toHaveBeenCalled();
+  });
+
+  it('stops camera tracks when user disables camera from settings', async () => {
+    const cameraStop = vi.fn();
+    const cameraStream = {
+      getTracks: vi.fn(() => [{ stop: cameraStop }]),
+    } as unknown as MediaStream;
+
+    vi.mocked(requestMediaSession).mockResolvedValueOnce({
+      stream: cameraStream,
+      cameraStream,
+      camera: { status: 'ready' },
+      microphone: { status: 'ready' },
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+    await screen.findByLabelText('摄像头真人预览');
+
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+
+    expect(cameraStop).toHaveBeenCalled();
+    expect(screen.queryByLabelText('摄像头真人预览')).not.toBeInTheDocument();
+  });
+
+  it('does not stop camera stream when showing recording range preview', async () => {
+    const cameraStop = vi.fn();
+    const cameraStream = {
+      getTracks: vi.fn(() => [{ stop: cameraStop }]),
+    } as unknown as MediaStream;
+
+    vi.mocked(requestMediaSession).mockResolvedValueOnce({
+      stream: cameraStream,
+      cameraStream,
+      camera: { status: 'ready' },
+      microphone: { status: 'ready' },
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+    await screen.findByLabelText('摄像头真人预览');
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+    // CameraBubble 卸载，但媒体流不应停止
+    expect(cameraStop).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('录制范围内摄像头预览')).toBeInTheDocument();
+  });
 });
