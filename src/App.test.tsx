@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { requestMediaSession } from './features/media/mediaService';
 import { createRecordingSession } from './features/recording/recordingSession';
@@ -38,6 +38,10 @@ vi.mock('./features/recording/recordingSession', () => ({
 }));
 
 describe('App', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders the whiteboard canvas and recording overlay controls', async () => {
     render(<App />);
 
@@ -57,13 +61,18 @@ describe('App', () => {
     expect(
       screen.getByRole('button', { name: '录制设置' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '开启摄像头' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('keeps the whiteboard and recording dock available when camera permission is denied', async () => {
+  it('requests camera from the recording settings panel', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '开启摄像头' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
 
+    expect(requestMediaSession).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('status')).toHaveTextContent(
       '摄像头不可用，仍可继续录制白板和麦克风。',
     );
@@ -93,9 +102,92 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '开启摄像头' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
 
     expect(await screen.findByText('无麦克风')).toBeInTheDocument();
+  });
+
+  it('shows the draggable camera preview after enabling camera from settings', async () => {
+    const cameraStream = {
+      getTracks: vi.fn(() => [{ stop: vi.fn() }]),
+    } as unknown as MediaStream;
+
+    vi.mocked(requestMediaSession).mockResolvedValueOnce({
+      stream: cameraStream,
+      cameraStream,
+      camera: { status: 'ready' },
+      microphone: { status: 'ready' },
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+
+    expect(await screen.findByLabelText('摄像头真人预览')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '开启摄像头' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the recording range preview before starting the countdown', () => {
+    vi.useFakeTimers();
+
+    try {
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+      expect(
+        screen.getByRole('dialog', { name: '确认录制范围' }),
+      ).toBeInTheDocument();
+      expect(createRecordingSession).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      expect(createRecordingSession).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels the recording range preview without starting a recording', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+
+    expect(
+      screen.queryByRole('dialog', { name: '确认录制范围' }),
+    ).not.toBeInTheDocument();
+    expect(createRecordingSession).not.toHaveBeenCalled();
+  });
+
+  it('shows the camera preview inside the recording range while confirming', async () => {
+    const cameraStream = {
+      getTracks: vi.fn(() => [{ stop: vi.fn() }]),
+    } as unknown as MediaStream;
+
+    vi.mocked(requestMediaSession).mockResolvedValueOnce({
+      stream: cameraStream,
+      cameraStream,
+      camera: { status: 'ready' },
+      microphone: { status: 'ready' },
+    });
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByLabelText('切换摄像头'));
+    expect(await screen.findByLabelText('摄像头真人预览')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+    expect(screen.queryByLabelText('摄像头真人预览')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('录制范围内摄像头预览')).toBeInTheDocument();
   });
 
   it('starts and stops a browser recording session from the recording dock', async () => {
@@ -134,6 +226,12 @@ describe('App', () => {
       unmountApp = render(<App />).unmount;
 
       fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
+          'button',
+          { name: '开始录制' },
+        ),
+      );
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -217,6 +315,12 @@ describe('App', () => {
       unmountApp = render(<App />).unmount;
 
       fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
+          'button',
+          { name: '开始录制' },
+        ),
+      );
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -238,6 +342,94 @@ describe('App', () => {
     } finally {
       unmountApp?.();
       vi.useRealTimers();
+      requestAnimationFrameSpy.mockRestore();
+      cancelAnimationFrameSpy.mockRestore();
+      getContextSpy.mockRestore();
+    }
+  });
+
+  it('persists recording settings from the settings panel and uses them in recording', async () => {
+    vi.useFakeTimers();
+    const originalLocalStorageDescriptor = Object.getOwnPropertyDescriptor(
+      window,
+      'localStorage',
+    );
+    const storage = {
+      clear: vi.fn(),
+      getItem: vi.fn(() => null),
+      key: vi.fn(() => null),
+      length: 0,
+      removeItem: vi.fn(),
+      setItem: vi.fn(),
+    } as unknown as Storage;
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: storage,
+    });
+    const requestAnimationFrameSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 1);
+    const cancelAnimationFrameSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined);
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        arc: vi.fn(),
+        beginPath: vi.fn(),
+        clearRect: vi.fn(),
+        clip: vi.fn(),
+        drawImage: vi.fn(),
+        fill: vi.fn(),
+        fillRect: vi.fn(),
+        fillText: vi.fn(),
+        restore: vi.fn(),
+        save: vi.fn(),
+      } as unknown as CanvasRenderingContext2D);
+
+    let unmountApp: (() => void) | undefined;
+
+    try {
+      unmountApp = render(<App />).unmount;
+
+      fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+      fireEvent.click(screen.getByRole('button', { name: '3:4 小红书' }));
+      fireEvent.click(screen.getByLabelText('切换光标高亮'));
+
+      expect(storage.setItem).toHaveBeenCalledWith(
+        'drawtake.recordingSettings',
+        expect.stringContaining('"aspectRatioPresetId":"xiaohongshu-3-4"'),
+      );
+      expect(storage.setItem).toHaveBeenCalledWith(
+        'drawtake.recordingSettings',
+        expect.stringContaining('"cursorHighlightEnabled":false'),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
+          'button',
+          { name: '开始录制' },
+        ),
+      );
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      const canvas = screen.getByLabelText('DrawTake 录制合成画布');
+
+      expect(canvas).toHaveAttribute('width', '1080');
+      expect(canvas).toHaveAttribute('height', '1440');
+    } finally {
+      unmountApp?.();
+      vi.useRealTimers();
+      if (originalLocalStorageDescriptor) {
+        Object.defineProperty(
+          window,
+          'localStorage',
+          originalLocalStorageDescriptor,
+        );
+      }
       requestAnimationFrameSpy.mockRestore();
       cancelAnimationFrameSpy.mockRestore();
       getContextSpy.mockRestore();

@@ -59,6 +59,43 @@ describe('RecordingDock', () => {
     );
   });
 
+  it('asks the parent to confirm the recording range before countdown', () => {
+    const onRecordingIntent = vi.fn();
+
+    render(<RecordingDock onRecordingIntent={onRecordingIntent} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+    expect(onRecordingIntent).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('3')).not.toBeInTheDocument();
+  });
+
+  it('starts the countdown when the parent confirms the range preview', () => {
+    vi.useFakeTimers();
+    const onRecordingStart = vi.fn();
+    const { rerender } = render(
+      <RecordingDock
+        shouldStartCountdown={false}
+        onRecordingStart={onRecordingStart}
+      />,
+    );
+
+    rerender(
+      <RecordingDock
+        shouldStartCountdown
+        onRecordingStart={onRecordingStart}
+      />,
+    );
+
+    expect(screen.getByText('3')).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(onRecordingStart).toHaveBeenCalledTimes(1);
+  });
+
   it('moves to the preview generation flow after stopping a recording', () => {
     vi.useFakeTimers();
 

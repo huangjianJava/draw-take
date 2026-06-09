@@ -9,6 +9,8 @@ type RecordingDockProps = {
   mediaSession?: MediaSessionState | null;
   isPreviewReady?: boolean;
   recordingError?: string;
+  shouldStartCountdown?: boolean;
+  onRecordingIntent?: () => void;
   onRecordingStart?: () => void;
   onRecordingStop?: () => void;
   onRetry?: () => void;
@@ -38,6 +40,8 @@ function RecordingDock({
   mediaSession,
   isPreviewReady = false,
   recordingError,
+  shouldStartCountdown = false,
+  onRecordingIntent,
   onRecordingStart,
   onRecordingStop,
   onRetry,
@@ -47,6 +51,7 @@ function RecordingDock({
   const [countdown, setCountdown] = useState(3);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const hasNotifiedRecordingStartRef = useRef(false);
+  const previousShouldStartCountdownRef = useRef(false);
 
   // 使用拖拽Hook，初始位置为右侧中央
   const draggable = useDraggable({
@@ -68,6 +73,14 @@ function RecordingDock({
     setElapsedSeconds(0);
     hasNotifiedRecordingStartRef.current = false;
   }, [isPreviewReady, mode]);
+
+  useEffect(() => {
+    if (shouldStartCountdown && !previousShouldStartCountdownRef.current) {
+      startCountdown();
+    }
+
+    previousShouldStartCountdownRef.current = shouldStartCountdown;
+  }, [shouldStartCountdown]);
 
   useEffect(() => {
     if (!recordingError) {
@@ -287,7 +300,7 @@ function RecordingDock({
         type="button"
         aria-label="开始录制"
         title="开始录制"
-        onClick={startCountdown}
+        onClick={onRecordingIntent ?? startCountdown}
       >
         <Video size={20} aria-hidden="true" />
       </button>

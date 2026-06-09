@@ -1,33 +1,24 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { MediaSessionState } from '../features/media/mediaService';
+import type {
+  AspectRatioPreset,
+  RecordingSettings,
+} from '../features/settings/recordingSettings';
 
 interface SettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  mediaSession: MediaSessionState | null | undefined;
-  onToggleCamera: () => void;
-  onToggleCursorHighlight: () => void;
-  isCursorHighlightEnabled: boolean;
+  settings: RecordingSettings;
+  aspectRatioPresets: AspectRatioPreset[];
+  onSettingsChange: (settings: RecordingSettings) => void;
 }
 
 export default function SettingsPanel({
   isOpen,
   onClose,
-  mediaSession,
-  onToggleCamera,
-  onToggleCursorHighlight,
-  isCursorHighlightEnabled,
+  settings,
+  aspectRatioPresets,
+  onSettingsChange,
 }: SettingsPanelProps) {
-  const [isCameraEnabled, setIsCameraEnabled] = useState(
-    mediaSession?.camera.status === 'ready',
-  );
-
-  // 当mediaSession变化时，同步摄像头状态
-  useEffect(() => {
-    setIsCameraEnabled(mediaSession?.camera.status === 'ready');
-  }, [mediaSession]);
-
   if (!isOpen) {
     return null;
   }
@@ -56,6 +47,38 @@ export default function SettingsPanel({
         </div>
 
         <div className="settings-panel-content">
+          <section
+            className="settings-section"
+            aria-labelledby="aspect-ratio-title"
+          >
+            <h3 id="aspect-ratio-title" className="settings-section-title">
+              画面比例
+            </h3>
+            <div className="aspect-ratio-grid">
+              {aspectRatioPresets.map((preset) => (
+                <button
+                  key={preset.id}
+                  className="aspect-ratio-option"
+                  type="button"
+                  aria-pressed={settings.aspectRatioPresetId === preset.id}
+                  onClick={() => {
+                    onSettingsChange({
+                      ...settings,
+                      aspectRatioPresetId: preset.id,
+                    });
+                  }}
+                >
+                  <span className="aspect-ratio-value">
+                    {preset.ratioLabel}
+                  </span>
+                  <span className="aspect-ratio-label">
+                    {preset.platformLabel}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           <div className="settings-option">
             <label htmlFor="camera-toggle" className="settings-option-label">
               摄像头
@@ -64,8 +87,13 @@ export default function SettingsPanel({
               <input
                 type="checkbox"
                 id="camera-toggle"
-                checked={isCameraEnabled}
-                onChange={onToggleCamera} // 调用父组件的处理函数
+                checked={settings.cameraEnabled}
+                onChange={() => {
+                  onSettingsChange({
+                    ...settings,
+                    cameraEnabled: !settings.cameraEnabled,
+                  });
+                }}
                 className="settings-checkbox"
               />
               <span className="settings-toggle-slider"></span>
@@ -86,8 +114,13 @@ export default function SettingsPanel({
               <input
                 type="checkbox"
                 id="cursor-highlight-toggle"
-                checked={isCursorHighlightEnabled}
-                onChange={onToggleCursorHighlight} // 调用父组件的处理函数
+                checked={settings.cursorHighlightEnabled}
+                onChange={() => {
+                  onSettingsChange({
+                    ...settings,
+                    cursorHighlightEnabled: !settings.cursorHighlightEnabled,
+                  });
+                }}
                 className="settings-checkbox"
               />
               <span className="settings-toggle-slider"></span>

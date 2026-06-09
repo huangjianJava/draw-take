@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CameraBubble from './components/CameraBubble';
 import RecordingDock from './components/RecordingDock';
+import RecordingRangePreview from './components/RecordingRangePreview';
 import SettingsPanel from './components/SettingsPanel';
 import ExportDialog from './features/exporting/ExportDialog';
-import type { MediaSessionState } from './features/media/mediaService';
+import {
+  requestMediaSession,
+  type MediaSessionState,
+} from './features/media/mediaService';
 import RecordingCanvas from './features/recording/RecordingCanvas';
 import { createRecordingSession } from './features/recording/recordingSession';
+import {
+  DEFAULT_RECORDING_CAMERA_OVERLAY_POSITION,
+  type RecordingCameraOverlayPosition,
+} from './features/recording/recordingCameraOverlay';
+import {
+  ASPECT_RATIO_PRESETS,
+  getRecordingCanvasSize,
+  loadRecordingSettings,
+  saveRecordingSettings,
+  type RecordingSettings,
+} from './features/settings/recordingSettings';
 import WhiteboardCanvas from './features/whiteboard/WhiteboardCanvas';
 import './styles/global.css';
 
@@ -17,23 +32,22 @@ function App() {
   const [recordingPreviewUrl, setRecordingPreviewUrl] = useState<string>();
   const [isRecording, setIsRecording] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isCursorHighlightEnabled, setIsCursorHighlightEnabled] =
-    useState(true);
+  const [isRangePreviewOpen, setIsRangePreviewOpen] = useState(false);
+  const [shouldStartCountdown, setShouldStartCountdown] = useState(false);
+  const [recordingCameraOverlayPosition, setRecordingCameraOverlayPosition] =
+    useState<RecordingCameraOverlayPosition | undefined>();
+  const [recordingSettings, setRecordingSettings] = useState<RecordingSettings>(
+    () => loadRecordingSettings(),
+  );
   const recordingCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const recordingSessionRef = useRef<ReturnType<
     typeof createRecordingSession
   > | null>(null);
   const recordingPreviewUrlRef = useRef<string>();
-
-  // 初始化光标高亮设置
-  useEffect(() => {
-    const savedCursorHighlight = globalThis.localStorage?.getItem(
-      'cursorHighlightEnabled',
-    );
-    if (savedCursorHighlight != null) {
-      setIsCursorHighlightEnabled(JSON.parse(savedCursorHighlight));
-    }
-  }, []);
+  const recordingCanvasSize = getRecordingCanvasSize(
+    recordingSettings.aspectRatioPresetId,
+    recordingSettings,
+  );
 
   const handleRecordingCanvasReady = useCallback(
     (canvas: HTMLCanvasElement | null) => {
@@ -50,7 +64,14 @@ function App() {
     };
   }, []);
 
+  const updateRecordingSettings = useCallback((settings: RecordingSettings) => {
+    setRecordingSettings(settings);
+    saveRecordingSettings(settings);
+  }, []);
+
   const handleRecordingStart = useCallback(() => {
+    setShouldStartCountdown(false);
+
     if (!recordingCanvasRef.current) {
       setRecordingError('录制画布尚未就绪，请稍后重试。');
       return;
@@ -78,6 +99,25 @@ function App() {
     }
   }, [mediaSession?.audioStream]);
 
+  const handleRecordingIntent = useCallback(() => {
+    setShouldStartCountdown(false);
+    setRecordingCameraOverlayPosition(
+      DEFAULT_RECORDING_CAMERA_OVERLAY_POSITION,
+    );
+    setIsRangePreviewOpen(true);
+  }, []);
+
+  const handleCancelRangePreview = useCallback(() => {
+    setIsRangePreviewOpen(false);
+    setShouldStartCountdown(false);
+    setRecordingCameraOverlayPosition(undefined);
+  }, []);
+
+  const handleConfirmRangePreview = useCallback(() => {
+    setIsRangePreviewOpen(false);
+    setShouldStartCountdown(true);
+  }, []);
+
   const handleDismissPreview = useCallback(() => {
     if (recordingPreviewUrlRef.current) {
       URL.revokeObjectURL(recordingPreviewUrlRef.current);
@@ -90,6 +130,7 @@ function App() {
     const session = recordingSessionRef.current;
     recordingSessionRef.current = null;
     setIsRecording(false);
+    setRecordingCameraOverlayPosition(undefined);
 
     if (!session) {
       setRecordingError('没有正在进行的录制。');
@@ -110,62 +151,74 @@ function App() {
       });
   }, []);
 
-  const handleToggleCamera = useCallback(async () => {
-    if (mediaSession?.camera.status === 'ready') {
-      // 如果摄像头已启用，关闭它（保持音频状态）
-      setMediaSession((prev) => ({
-        camera: {
-          status: 'unavailable',
-        },
-        microphone: prev?.microphone || {
-          status: 'silent',
-        },
-      }));
-    } else {
-      // 如果摄像头未启用，请求访问权限
-      try {
-        const { requestMediaSession } =
-          await import('./features/media/mediaService');
-        const newSession = await requestMediaSession();
-        setMediaSession(newSession);
-      } catch (error) {
-        // 摄像头权限被拒的情况下，保留之前的音频状态
+  const handleSettingsChange = useCallback(
+    (nextSettings: RecordingSettings) => {
+      const wasCameraReady = mediaSession?.camera.status === 'ready';
+      const shouldEnableCamera = nextSettings.cameraEnabled && !wasCameraReady;
+      const shouldDisableCamera = !nextSettings.cameraEnabled && wasCameraReady;
+
+      updateRecordingSettings(nextSettings);
+
+      if (shouldDisableCamera) {
         setMediaSession((prev) => ({
+          audioStream: prev?.audioStream,
           camera: {
             status: 'unavailable',
-            error,
           },
           microphone: prev?.microphone || {
             status: 'silent',
-            error,
           },
         }));
       }
-    }
-  }, [mediaSession?.camera.status]);
 
-  const handleToggleCursorHighlight = useCallback(() => {
-    const newValue = !isCursorHighlightEnabled;
-    setIsCursorHighlightEnabled(newValue);
-    globalThis.localStorage?.setItem(
-      'cursorHighlightEnabled',
-      JSON.stringify(newValue),
-    );
-  }, [isCursorHighlightEnabled]);
+      if (shouldEnableCamera) {
+        void requestMediaSession()
+          .then((newSession) => {
+            setMediaSession(newSession);
+          })
+          .catch((error) => {
+            setMediaSession((prev) => ({
+              audioStream: prev?.audioStream,
+              camera: {
+                status: 'unavailable',
+                error,
+              },
+              microphone: prev?.microphone || {
+                status: 'silent',
+                error,
+              },
+            }));
+            updateRecordingSettings({
+              ...nextSettings,
+              cameraEnabled: false,
+            });
+          });
+      }
+    },
+    [mediaSession?.camera.status, updateRecordingSettings],
+  );
 
   return (
     <main className="app-shell" aria-label="DrawTake MVP">
       <WhiteboardCanvas />
       <RecordingCanvas
         isRecording={isRecording}
-        cameraStream={mediaSession?.cameraStream}
-        cursorHighlightEnabled={isCursorHighlightEnabled}
+        cameraStream={
+          recordingSettings.cameraEnabled
+            ? mediaSession?.cameraStream
+            : undefined
+        }
+        cameraOverlayPosition={recordingCameraOverlayPosition}
+        cursorHighlightEnabled={recordingSettings.cursorHighlightEnabled}
+        canvasSize={recordingCanvasSize}
         onCanvasReady={handleRecordingCanvasReady}
       />
       <RecordingDock
         mediaSession={mediaSession}
         isPreviewReady={Boolean(recordingPreviewUrl)}
         recordingError={recordingError}
+        shouldStartCountdown={shouldStartCountdown}
+        onRecordingIntent={handleRecordingIntent}
         onRecordingStart={handleRecordingStart}
         onRecordingStop={handleRecordingStop}
         onRetry={() => {
@@ -173,7 +226,27 @@ function App() {
         }}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
-      <CameraBubble session={mediaSession} onSessionChange={setMediaSession} />
+      {!isRangePreviewOpen ? (
+        <CameraBubble
+          session={mediaSession}
+          onSessionChange={setMediaSession}
+        />
+      ) : null}
+      {isRangePreviewOpen ? (
+        <RecordingRangePreview
+          canvasSize={recordingCanvasSize}
+          cameraStream={
+            recordingSettings.cameraEnabled &&
+            mediaSession?.camera.status === 'ready'
+              ? mediaSession.cameraStream
+              : undefined
+          }
+          cameraPosition={recordingCameraOverlayPosition}
+          onCameraPositionChange={setRecordingCameraOverlayPosition}
+          onCancel={handleCancelRangePreview}
+          onConfirm={handleConfirmRangePreview}
+        />
+      ) : null}
       {recordingPreviewUrl ? (
         <ExportDialog
           videoUrl={recordingPreviewUrl}
@@ -183,10 +256,9 @@ function App() {
       <SettingsPanel
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        mediaSession={mediaSession}
-        onToggleCamera={handleToggleCamera}
-        onToggleCursorHighlight={handleToggleCursorHighlight}
-        isCursorHighlightEnabled={isCursorHighlightEnabled}
+        settings={recordingSettings}
+        aspectRatioPresets={ASPECT_RATIO_PRESETS}
+        onSettingsChange={handleSettingsChange}
       />
     </main>
   );

@@ -202,6 +202,64 @@ describe('RecordingCanvas', () => {
     }
   });
 
+  it('draws the camera avatar at the confirmed recording range position', () => {
+    const drawImage = vi.fn();
+    const translate = vi.fn();
+    const scale = vi.fn();
+    const stream = {
+      getTracks: vi.fn(() => []),
+    } as unknown as MediaStream;
+    const requestAnimationFrameSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 1);
+    const cancelAnimationFrameSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined);
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        arc: vi.fn(),
+        beginPath: vi.fn(),
+        clip: vi.fn(),
+        clearRect: vi.fn(),
+        drawImage,
+        fill: vi.fn(),
+        fillRect: vi.fn(),
+        restore: vi.fn(),
+        save: vi.fn(),
+        scale,
+        translate,
+      } as unknown as CanvasRenderingContext2D);
+
+    try {
+      const { unmount } = render(
+        <RecordingCanvas
+          isRecording
+          cameraStream={stream}
+          cameraOverlayPosition={{ x: 1, y: 1 }}
+          canvasSize={{ width: 1280, height: 720 }}
+          onCanvasReady={vi.fn()}
+        />,
+      );
+
+      expect(translate).toHaveBeenCalledWith(2352, 0);
+      expect(scale).toHaveBeenCalledWith(-1, 1);
+      expect(drawImage).toHaveBeenCalledWith(
+        expect.any(HTMLVideoElement),
+        1104,
+        544,
+        144,
+        144,
+      );
+
+      unmount();
+    } finally {
+      requestAnimationFrameSpy.mockRestore();
+      cancelAnimationFrameSpy.mockRestore();
+      getContextSpy.mockRestore();
+    }
+  });
+
   it('draws the cursor highlight at the latest pointer position inside the whiteboard', () => {
     const arc = vi.fn();
     const whiteboard = document.createElement('section');

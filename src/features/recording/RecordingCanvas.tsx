@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { getCameraAvatarLayout } from './cameraAvatarLayout';
+import {
+  getRecordingCameraOverlayCanvasLayout,
+  type RecordingCameraOverlayPosition,
+} from './recordingCameraOverlay';
 
 type RecordingCanvasProps = {
   isRecording: boolean;
   cameraStream?: MediaStream;
+  cameraOverlayPosition?: RecordingCameraOverlayPosition;
   cursorHighlightEnabled?: boolean;
   canvasSize?: RecordingCanvasSize;
   onCanvasReady: (canvas: HTMLCanvasElement | null) => void;
@@ -48,6 +53,7 @@ function drawWhiteboardCanvases(
 function RecordingCanvas({
   isRecording,
   cameraStream,
+  cameraOverlayPosition,
   cursorHighlightEnabled = true, // 默认启用光标高亮
   canvasSize = DEFAULT_CANVAS_SIZE,
   onCanvasReady,
@@ -137,7 +143,12 @@ function RecordingCanvas({
       }
 
       if (videoRef.current && cameraStream) {
-        const cameraLayout = getCameraAvatarLayout(canvasSize);
+        const cameraLayout = cameraOverlayPosition
+          ? getRecordingCameraOverlayCanvasLayout({
+              canvasSize,
+              position: cameraOverlayPosition,
+            })
+          : getCameraAvatarLayout(canvasSize);
 
         context.save();
 
@@ -185,7 +196,13 @@ function RecordingCanvas({
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [cameraStream, isRecording, cursorHighlightEnabled, canvasSize]);
+  }, [
+    cameraStream,
+    isRecording,
+    cursorHighlightEnabled,
+    canvasSize,
+    cameraOverlayPosition,
+  ]);
 
   return (
     <>
