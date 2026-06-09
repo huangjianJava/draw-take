@@ -315,46 +315,46 @@ import { getCameraAvatarLayout } from './cameraAvatarLayout';
 In `src/features/recording/RecordingCanvas.tsx`, replace the current camera block inside `drawFrame` with:
 
 ```tsx
-      if (videoRef.current && cameraStream) {
-        const cameraLayout = getCameraAvatarLayout(canvasSize);
+if (videoRef.current && cameraStream) {
+  const cameraLayout = getCameraAvatarLayout(canvasSize);
 
-        context.save();
+  context.save();
 
-        context.beginPath();
-        context.arc(
-          cameraLayout.centerX,
-          cameraLayout.centerY,
-          cameraLayout.radius + cameraLayout.borderWidth,
-          0,
-          Math.PI * 2,
-        );
-        context.fillStyle = '#ffffff';
-        context.fill();
+  context.beginPath();
+  context.arc(
+    cameraLayout.centerX,
+    cameraLayout.centerY,
+    cameraLayout.radius + cameraLayout.borderWidth,
+    0,
+    Math.PI * 2,
+  );
+  context.fillStyle = '#ffffff';
+  context.fill();
 
-        context.beginPath();
-        context.arc(
-          cameraLayout.centerX,
-          cameraLayout.centerY,
-          cameraLayout.radius,
-          0,
-          Math.PI * 2,
-        );
-        context.clip();
+  context.beginPath();
+  context.arc(
+    cameraLayout.centerX,
+    cameraLayout.centerY,
+    cameraLayout.radius,
+    0,
+    Math.PI * 2,
+  );
+  context.clip();
 
-        context.save();
-        context.translate(cameraLayout.centerX * 2, 0);
-        context.scale(-1, 1);
-        context.drawImage(
-          videoRef.current,
-          cameraLayout.centerX - cameraLayout.radius,
-          cameraLayout.centerY - cameraLayout.radius,
-          cameraLayout.diameter,
-          cameraLayout.diameter,
-        );
-        context.restore();
+  context.save();
+  context.translate(cameraLayout.centerX * 2, 0);
+  context.scale(-1, 1);
+  context.drawImage(
+    videoRef.current,
+    cameraLayout.centerX - cameraLayout.radius,
+    cameraLayout.centerY - cameraLayout.radius,
+    cameraLayout.diameter,
+    cameraLayout.diameter,
+  );
+  context.restore();
 
-        context.restore();
-      }
+  context.restore();
+}
 ```
 
 - [ ] **Step 5: 更新 effect 依赖**
@@ -454,14 +454,14 @@ const CAMERA_PREVIEW_OFFSET = 20;
 Replace the `useDraggable` initial position with:
 
 ```tsx
-  const draggable = useDraggable({
-    initialPosition: {
-      x: window.innerWidth - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
-      y: window.innerHeight - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
-    },
-    storageKey: 'cameraPreviewPosition',
-    boundaryPadding: CAMERA_PREVIEW_OFFSET,
-  });
+const draggable = useDraggable({
+  initialPosition: {
+    x: window.innerWidth - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
+    y: window.innerHeight - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
+  },
+  storageKey: 'cameraPreviewPosition',
+  boundaryPadding: CAMERA_PREVIEW_OFFSET,
+});
 ```
 
 - [ ] **Step 4: 更新 CSS 头像尺寸**
