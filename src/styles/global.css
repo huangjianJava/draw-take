@@ -242,6 +242,52 @@ textarea {
   gap: 12px;
 }
 
+.settings-section {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-section-title {
+  margin: 0;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.aspect-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.aspect-ratio-option {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px;
+  color: #111827;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.aspect-ratio-option[aria-pressed='true'] {
+  border-color: #dc2626;
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.aspect-ratio-value {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.aspect-ratio-label {
+  color: #6b7280;
+  font-size: 12px;
+}
+
 .settings-option {
   display: flex;
   align-items: center;
@@ -411,62 +457,31 @@ textarea {
 
 .camera-bubble-stack {
   position: absolute;
-  right: 20px;
-  bottom: 20px;
   z-index: 11;
   display: grid;
   justify-items: end;
   gap: 10px;
+  touch-action: none;
+}
+
+.camera-bubble-stack-warning-only {
+  width: 144px;
+  height: 144px;
 }
 
 .camera-bubble {
   overflow: hidden;
-  width: 104px;
-  height: 104px;
+  width: 144px;
+  height: 144px;
   border: 2px solid #ffffff;
   border-radius: 50%;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.2);
 }
 
-.camera-enable-button,
-.camera-bubble-audio {
-  display: grid;
-  place-items: center;
-  color: #111827;
-  background: #ffffff;
-  cursor: pointer;
-}
-
-.camera-enable-button:hover,
-.camera-bubble-audio:hover {
-  background: #f9fafb;
-}
-
-.camera-enable-button:disabled,
-.camera-enable-inline-button:disabled {
-  cursor: wait;
-  opacity: 0.72;
-}
-
-.camera-bubble-audio {
-  position: relative;
-}
-
-.camera-enable-inline-button {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-
 .camera-bubble-preview {
   position: relative;
   background: #111827;
+  cursor: inherit;
 }
 
 .camera-preview-video {
@@ -474,28 +489,13 @@ textarea {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.camera-close-button {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  border-radius: 50%;
-  color: #ffffff;
-  background: rgba(17, 24, 39, 0.72);
-  cursor: pointer;
-}
-
-.camera-close-button:hover {
-  background: rgba(17, 24, 39, 0.9);
+  transform: scaleX(-1); /* 镜像翻转，像照镜子一样 */
 }
 
 .camera-bubble-warning {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
   max-width: min(300px, calc(100vw - 40px));
   margin: 0;
   padding: 9px 12px;
@@ -506,4 +506,8 @@ textarea {
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
   font-size: 14px;
   line-height: 1.35;
+}
+
+.camera-bubble-stack-warning-only .camera-bubble-warning {
+  bottom: 0;
 }

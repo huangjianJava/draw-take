@@ -1,16 +1,18 @@
-import { Camera, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   type MediaSessionState,
-  requestMediaSession,
   stopMediaSession,
 } from '../features/media/mediaService';
+import { useDraggable } from '../hooks/useDraggable';
 
 type CameraBubbleProps = {
-  requestMedia?: () => Promise<MediaSessionState>;
   session?: MediaSessionState | null;
+  // App 仍会传入这个兼容回调；CameraBubble 现在不再直接修改媒体会话。
   onSessionChange?: (session: MediaSessionState | null) => void;
 };
+
+const CAMERA_PREVIEW_SIZE = 144;
+const CAMERA_PREVIEW_OFFSET = 20;
 
 function getMediaWarning(session: MediaSessionState | null): string | null {
   if (session?.camera.status === 'unavailable') {
@@ -24,32 +26,22 @@ function getMediaWarning(session: MediaSessionState | null): string | null {
   return null;
 }
 
-function CameraBubble({
-  requestMedia = requestMediaSession,
-  session: controlledSession,
-  onSessionChange,
-}: CameraBubbleProps) {
-  const [internalSession, setInternalSession] =
-    useState<MediaSessionState | null>(null);
-  const [isRequesting, setIsRequesting] = useState(false);
+function CameraBubble({ session = null }: CameraBubbleProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const isControlled = controlledSession !== undefined;
-  const session = isControlled ? controlledSession : internalSession;
   const isCameraReady = session?.camera.status === 'ready';
-  const isMicrophoneReady = session?.microphone.status === 'ready';
   const warning = getMediaWarning(session);
-
-  const updateSession = (nextSession: MediaSessionState | null) => {
-    if (isControlled && onSessionChange) {
-      onSessionChange(nextSession);
-    } else {
-      setInternalSession(nextSession);
-    }
-  };
+  const draggable = useDraggable({
+    initialPosition: {
+      x: window.innerWidth - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
+      y: window.innerHeight - CAMERA_PREVIEW_SIZE - CAMERA_PREVIEW_OFFSET,
+    },
+    storageKey: 'cameraPreviewPosition',
+    boundaryPadding: CAMERA_PREVIEW_OFFSET,
+  });
 
   useEffect(() => {
-    if (videoRef.current && session?.cameraStream) {
-      videoRef.current.srcObject = session.cameraStream;
+    if (videoRef.current) {
+      videoRef.current.srcObject = session?.cameraStream ?? null;
     }
   }, [session?.cameraStream]);
 
@@ -59,35 +51,25 @@ function CameraBubble({
     };
   }, [session]);
 
-  const handleEnableCamera = async () => {
-    setIsRequesting(true);
-
-    try {
-      const nextSession = await requestMedia();
-
-      updateSession(nextSession);
-    } catch (error) {
-      updateSession({
-        camera: {
-          status: 'unavailable',
-          error,
-        },
-        microphone: {
-          status: 'silent',
-          error,
-        },
-      });
-    } finally {
-      setIsRequesting(false);
-    }
-  };
-
-  const handleDisableCamera = () => {
-    updateSession(null);
-  };
+  if (!isCameraReady && !warning) {
+    return null;
+  }
 
   return (
-    <aside className="camera-bubble-stack" aria-label="DrawTake 摄像头控件">
+    <aside
+      className={`camera-bubble-stack ${
+        isCameraReady
+          ? 'camera-bubble-stack-preview'
+          : 'camera-bubble-stack-warning-only'
+      }`}
+      aria-label="DrawTake 摄像头控件"
+      style={{
+        left: draggable.position.x,
+        top: draggable.position.y,
+        cursor: draggable.isDragging ? 'grabbing' : 'grab',
+      }}
+      {...(isCameraReady ? draggable.handlers : {})}
+    >
       {warning ? (
         <p className="camera-bubble-warning" role="status">
           {warning}
@@ -104,41 +86,8 @@ function CameraBubble({
             muted
             playsInline
           />
-          <button
-            className="camera-close-button"
-            type="button"
-            aria-label="关闭摄像头"
-            title="关闭摄像头"
-            onClick={handleDisableCamera}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
-      ) : (
-        <div className="camera-bubble camera-bubble-audio">
-          <button
-            className="camera-enable-inline-button"
-            type="button"
-            aria-label="开启摄像头"
-            title="开启摄像头"
-            onClick={handleEnableCamera}
-            disabled={isRequesting}
-          >
-            <Camera size={28} aria-hidden="true" />
-          </button>
-          {isMicrophoneReady ? (
-            <button
-              className="camera-close-button"
-              type="button"
-              aria-label="停止麦克风"
-              title="停止麦克风"
-              onClick={handleDisableCamera}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      )}
+      ) : null}
     </aside>
   );
 }
