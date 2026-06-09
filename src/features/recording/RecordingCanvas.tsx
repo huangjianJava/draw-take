@@ -1,15 +1,27 @@
 import { useEffect, useRef } from 'react';
+import { getCameraAvatarLayout } from './cameraAvatarLayout';
 
 type RecordingCanvasProps = {
   isRecording: boolean;
   cameraStream?: MediaStream;
   cursorHighlightEnabled?: boolean;
+  canvasSize?: RecordingCanvasSize;
   onCanvasReady: (canvas: HTMLCanvasElement | null) => void;
 };
 
 type CursorPosition = {
   x: number;
   y: number;
+};
+
+type RecordingCanvasSize = {
+  width: number;
+  height: number;
+};
+
+const DEFAULT_CANVAS_SIZE: RecordingCanvasSize = {
+  width: 1280,
+  height: 720,
 };
 
 function drawWhiteboardCanvases(
@@ -37,6 +49,7 @@ function RecordingCanvas({
   isRecording,
   cameraStream,
   cursorHighlightEnabled = true, // 默认启用光标高亮
+  canvasSize = DEFAULT_CANVAS_SIZE,
   onCanvasReady,
 }: RecordingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -124,23 +137,43 @@ function RecordingCanvas({
       }
 
       if (videoRef.current && cameraStream) {
+        const cameraLayout = getCameraAvatarLayout(canvasSize);
+
         context.save();
+
         context.beginPath();
         context.arc(
-          canvas.width - 110,
-          canvas.height - 110,
-          72,
+          cameraLayout.centerX,
+          cameraLayout.centerY,
+          cameraLayout.radius + cameraLayout.borderWidth,
+          0,
+          Math.PI * 2,
+        );
+        context.fillStyle = '#ffffff';
+        context.fill();
+
+        context.beginPath();
+        context.arc(
+          cameraLayout.centerX,
+          cameraLayout.centerY,
+          cameraLayout.radius,
           0,
           Math.PI * 2,
         );
         context.clip();
+
+        context.save();
+        context.translate(cameraLayout.centerX * 2, 0);
+        context.scale(-1, 1);
         context.drawImage(
           videoRef.current,
-          canvas.width - 182,
-          canvas.height - 182,
-          144,
-          144,
+          cameraLayout.centerX - cameraLayout.radius,
+          cameraLayout.centerY - cameraLayout.radius,
+          cameraLayout.diameter,
+          cameraLayout.diameter,
         );
+        context.restore();
+
         context.restore();
       }
 
@@ -152,15 +185,15 @@ function RecordingCanvas({
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [cameraStream, isRecording, cursorHighlightEnabled]);
+  }, [cameraStream, isRecording, cursorHighlightEnabled, canvasSize]);
 
   return (
     <>
       <canvas
         ref={canvasRef}
         className="recording-canvas"
-        width={1280}
-        height={720}
+        width={canvasSize.width}
+        height={canvasSize.height}
         aria-hidden="true"
         aria-label="DrawTake 录制合成画布"
       />

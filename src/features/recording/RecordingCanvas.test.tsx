@@ -55,6 +55,49 @@ describe('RecordingCanvas', () => {
     }
   });
 
+  it('uses the requested recording canvas size', async () => {
+    const requestAnimationFrameSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 1);
+    const cancelAnimationFrameSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined);
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        arc: vi.fn(),
+        beginPath: vi.fn(),
+        clip: vi.fn(),
+        clearRect: vi.fn(),
+        drawImage: vi.fn(),
+        fill: vi.fn(),
+        fillRect: vi.fn(),
+        restore: vi.fn(),
+        save: vi.fn(),
+      } as unknown as CanvasRenderingContext2D);
+
+    try {
+      const { unmount } = render(
+        <RecordingCanvas
+          isRecording
+          canvasSize={{ width: 1080, height: 1440 }}
+          onCanvasReady={vi.fn()}
+        />,
+      );
+
+      const canvas = screen.getByLabelText('DrawTake 录制合成画布');
+
+      expect(canvas).toHaveAttribute('width', '1080');
+      expect(canvas).toHaveAttribute('height', '1440');
+
+      unmount();
+    } finally {
+      requestAnimationFrameSpy.mockRestore();
+      cancelAnimationFrameSpy.mockRestore();
+      getContextSpy.mockRestore();
+    }
+  });
+
   it('draws existing Excalidraw canvases into the recording canvas', async () => {
     const sourceCanvas = document.createElement('canvas');
     sourceCanvas.className = 'excalidraw__canvas static';
@@ -93,6 +136,66 @@ describe('RecordingCanvas', () => {
       unmount();
     } finally {
       sourceCanvas.remove();
+      requestAnimationFrameSpy.mockRestore();
+      cancelAnimationFrameSpy.mockRestore();
+      getContextSpy.mockRestore();
+    }
+  });
+
+  it('draws the camera avatar using the product-sized recording layout', () => {
+    const arc = vi.fn();
+    const drawImage = vi.fn();
+    const translate = vi.fn();
+    const scale = vi.fn();
+    const stream = {
+      getTracks: vi.fn(() => []),
+    } as unknown as MediaStream;
+    const requestAnimationFrameSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 1);
+    const cancelAnimationFrameSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation(() => undefined);
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        arc,
+        beginPath: vi.fn(),
+        clip: vi.fn(),
+        clearRect: vi.fn(),
+        drawImage,
+        fill: vi.fn(),
+        fillRect: vi.fn(),
+        restore: vi.fn(),
+        save: vi.fn(),
+        scale,
+        translate,
+      } as unknown as CanvasRenderingContext2D);
+
+    try {
+      const { unmount } = render(
+        <RecordingCanvas
+          isRecording
+          cameraStream={stream}
+          canvasSize={{ width: 1280, height: 720 }}
+          onCanvasReady={vi.fn()}
+        />,
+      );
+
+      expect(arc).toHaveBeenCalledWith(104, 104, 78, 0, Math.PI * 2);
+      expect(arc).toHaveBeenCalledWith(104, 104, 72, 0, Math.PI * 2);
+      expect(translate).toHaveBeenCalledWith(208, 0);
+      expect(scale).toHaveBeenCalledWith(-1, 1);
+      expect(drawImage).toHaveBeenCalledWith(
+        expect.any(HTMLVideoElement),
+        32,
+        32,
+        144,
+        144,
+      );
+
+      unmount();
+    } finally {
       requestAnimationFrameSpy.mockRestore();
       cancelAnimationFrameSpy.mockRestore();
       getContextSpy.mockRestore();
