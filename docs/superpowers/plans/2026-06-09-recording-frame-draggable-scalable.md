@@ -13,10 +13,12 @@
 ## 文件结构
 
 **新增文件：**
+
 - `src/hooks/useRecordingFrame.ts` — 管理框的位置和缩放状态
 - `src/hooks/useRecordingFrame.test.ts` — hook 单元测试
 
 **修改文件：**
+
 - `src/components/RecordingRangePreview.tsx` — 使用 hook，添加框拖动和角标缩放交互
 - `src/components/RecordingRangePreview.test.tsx` — 新增组件测试
 - `src/styles/global.css` — 调整框和角标样式
@@ -27,6 +29,7 @@
 ### Task 1: 创建 useRecordingFrame hook
 
 **Files:**
+
 - Create: `src/hooks/useRecordingFrame.ts`
 
 - [ ] **Step 1: 创建 useRecordingFrame hook 文件**
@@ -86,8 +89,12 @@ export function useRecordingFrame({
   maxScale = DEFAULT_MAX_SCALE,
   boundaryPadding = DEFAULT_BOUNDARY_PADDING,
 }: UseRecordingFrameOptions) {
-  const computedInitialScale = initialScale ?? calculateInitialScale(canvasSize, boundaryPadding);
-  const clampedInitialScale = Math.max(minScale, Math.min(maxScale, computedInitialScale));
+  const computedInitialScale =
+    initialScale ?? calculateInitialScale(canvasSize, boundaryPadding);
+  const clampedInitialScale = Math.max(
+    minScale,
+    Math.min(maxScale, computedInitialScale),
+  );
 
   const [frameState, setFrameState] = useState<RecordingFrameState>(() => ({
     position: calculateInitialPosition(canvasSize, clampedInitialScale),
@@ -103,7 +110,10 @@ export function useRecordingFrame({
   const startMouseRef = useRef({ x: 0, y: 0 });
 
   const clampPosition = useCallback(
-    (position: { x: number; y: number }, scale: number): { x: number; y: number } => {
+    (
+      position: { x: number; y: number },
+      scale: number,
+    ): { x: number; y: number } => {
       const frameWidth = canvasSize.width * scale;
       const frameHeight = canvasSize.height * scale;
       const maxX = window.innerWidth - frameWidth - boundaryPadding;
@@ -127,15 +137,18 @@ export function useRecordingFrame({
     setIsDraggingFrame(true);
   }, []);
 
-  const handleCornerDragStart = useCallback((corner: Corner, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    startScaleRef.current = frameState.scale;
-    startPositionRef.current = frameState.position;
-    startMouseRef.current = { x: e.clientX, y: e.clientY };
-    setActiveCorner(corner);
-    setIsResizingFrame(true);
-  }, [frameState]);
+  const handleCornerDragStart = useCallback(
+    (corner: Corner, e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startScaleRef.current = frameState.scale;
+      startPositionRef.current = frameState.position;
+      startMouseRef.current = { x: e.clientX, y: e.clientY };
+      setActiveCorner(corner);
+      setIsResizingFrame(true);
+    },
+    [frameState],
+  );
 
   // 框拖动逻辑
   useEffect(() => {
@@ -198,10 +211,14 @@ export function useRecordingFrame({
       let newY = startPositionRef.current.y;
 
       if (activeCorner.includes('left')) {
-        newX = startPositionRef.current.x + frameWidth - canvasSize.width * newScale;
+        newX =
+          startPositionRef.current.x + frameWidth - canvasSize.width * newScale;
       }
       if (activeCorner.includes('top')) {
-        newY = startPositionRef.current.y + frameHeight - canvasSize.height * newScale;
+        newY =
+          startPositionRef.current.y +
+          frameHeight -
+          canvasSize.height * newScale;
       }
 
       setFrameState({
@@ -224,10 +241,20 @@ export function useRecordingFrame({
       document.removeEventListener('mouseup', handleMouseUp);
       document.body.style.userSelect = '';
     };
-  }, [isResizingFrame, activeCorner, canvasSize, minScale, maxScale, clampPosition]);
+  }, [
+    isResizingFrame,
+    activeCorner,
+    canvasSize,
+    minScale,
+    maxScale,
+    clampPosition,
+  ]);
 
   const resetFrame = useCallback(() => {
-    const scale = Math.max(minScale, Math.min(maxScale, calculateInitialScale(canvasSize, boundaryPadding)));
+    const scale = Math.max(
+      minScale,
+      Math.min(maxScale, calculateInitialScale(canvasSize, boundaryPadding)),
+    );
     setFrameState({
       position: calculateInitialPosition(canvasSize, scale),
       scale,
@@ -257,6 +284,7 @@ git commit -m "feat: add useRecordingFrame hook for frame position and scale man
 ### Task 2: 创建 useRecordingFrame hook 测试
 
 **Files:**
+
 - Create: `src/hooks/useRecordingFrame.test.ts`
 
 - [ ] **Step 1: 创建 hook 测试文件**
@@ -303,8 +331,10 @@ describe('useRecordingFrame', () => {
     );
 
     // Scale should fit within screen
-    const frameWidth = DEFAULT_CANVAS_SIZE.width * result.current.frameState.scale;
-    const frameHeight = DEFAULT_CANVAS_SIZE.height * result.current.frameState.scale;
+    const frameWidth =
+      DEFAULT_CANVAS_SIZE.width * result.current.frameState.scale;
+    const frameHeight =
+      DEFAULT_CANVAS_SIZE.height * result.current.frameState.scale;
     expect(frameWidth).toBeLessThanOrEqual(800 - 48);
     expect(frameHeight).toBeLessThanOrEqual(600 - 48);
   });
@@ -353,7 +383,10 @@ describe('useRecordingFrame', () => {
 
   it('constrains frame position within screen boundaries', () => {
     const { result } = renderHook(() =>
-      useRecordingFrame({ canvasSize: DEFAULT_CANVAS_SIZE, boundaryPadding: 24 }),
+      useRecordingFrame({
+        canvasSize: DEFAULT_CANVAS_SIZE,
+        boundaryPadding: 24,
+      }),
     );
 
     const mockEvent = {
@@ -405,7 +438,10 @@ describe('useRecordingFrame', () => {
 
     act(() => {
       document.dispatchEvent(
-        new MouseEvent('mousemove', { clientX: 320 + 1280 + 100, clientY: 180 + 720 + 100 }),
+        new MouseEvent('mousemove', {
+          clientX: 320 + 1280 + 100,
+          clientY: 180 + 720 + 100,
+        }),
       );
     });
 
@@ -514,6 +550,7 @@ git commit -m "test: add unit tests for useRecordingFrame hook"
 ### Task 3: 更 RecordingRangePreview 组件
 
 **Files:**
+
 - Modify: `src/components/RecordingRangePreview.tsx`
 
 - [ ] **Step 1: 更新 RecordingRangePreview 组件使用 useRecordingFrame hook**
@@ -778,6 +815,7 @@ git commit -m "feat: integrate useRecordingFrame hook into RecordingRangePreview
 ### Task 4: 更 RecordingRangePreview 测试
 
 **Files:**
+
 - Modify: `src/components/RecordingRangePreview.test.tsx`
 
 - [ ] **Step 1: 更新测试文件适配新组件结构**
@@ -990,6 +1028,7 @@ git commit -m "test: update RecordingRangePreview tests for frame drag and scale
 ### Task 5: 更样式文件
 
 **Files:**
+
 - Modify: `src/styles/global.css`
 
 - [ ] **Step 1: 调整录制范围框样式**
@@ -1065,6 +1104,7 @@ git commit -m "style: update recording range frame styles for dynamic positionin
 ### Task 6: 更 App.tsx 集成
 
 **Files:**
+
 - Modify: `src/App.tsx`
 
 - [ ] **Step 1: 在 RecordingRangePreview 调用中添加 onFrameStateChange prop**
@@ -1074,7 +1114,9 @@ git commit -m "style: update recording range frame styles for dynamic positionin
 首先添加 frameState 状态：
 
 ```typescript
-const [recordingFrameState, setRecordingFrameState] = useState<RecordingFrameState | undefined>();
+const [recordingFrameState, setRecordingFrameState] = useState<
+  RecordingFrameState | undefined
+>();
 ```
 
 需要导入 `RecordingFrameState` 类型：
@@ -1086,22 +1128,24 @@ import type { RecordingFrameState } from './hooks/useRecordingFrame';
 然后更新 RecordingRangePreview 渲染：
 
 ```tsx
-{isRangePreviewOpen ? (
-  <RecordingRangePreview
-    canvasSize={recordingCanvasSize}
-    cameraStream={
-      recordingSettings.cameraEnabled &&
-      mediaSession?.camera.status === 'ready'
-        ? mediaSession.cameraStream
-        : undefined
-    }
-    cameraPosition={recordingCameraOverlayPosition}
-    onCameraPositionChange={setRecordingCameraOverlayPosition}
-    onFrameStateChange={setRecordingFrameState}
-    onCancel={handleCancelRangePreview}
-    onConfirm={handleConfirmRangePreview}
-  />
-) : null}
+{
+  isRangePreviewOpen ? (
+    <RecordingRangePreview
+      canvasSize={recordingCanvasSize}
+      cameraStream={
+        recordingSettings.cameraEnabled &&
+        mediaSession?.camera.status === 'ready'
+          ? mediaSession.cameraStream
+          : undefined
+      }
+      cameraPosition={recordingCameraOverlayPosition}
+      onCameraPositionChange={setRecordingCameraOverlayPosition}
+      onFrameStateChange={setRecordingFrameState}
+      onCancel={handleCancelRangePreview}
+      onConfirm={handleConfirmRangePreview}
+    />
+  ) : null;
+}
 ```
 
 - [ ] **Step 2: 运行测试验证**
@@ -1150,6 +1194,7 @@ Expected: 构建成功
 ## 自检清单
 
 **Spec 覆盖检查：**
+
 - [x] 框可以拖动 → Task 3, Task 4
 - [x] 框可通过角标等比例缩放 → Task 1, Task 3, Task 4
 - [x] 摄像头始终在框内，相对位置不变 → Task 3, Task 4
@@ -1157,11 +1202,13 @@ Expected: 构建成功
 - [x] scale 限制 → Task 1, Task 2
 
 **Placeholder 检查：**
+
 - 无 TBD、TODO、fill in details 等占位符
 - 所有代码步骤包含完整代码
 - 所有命令包含预期输出说明
 
 **类型一致性检查：**
+
 - `RecordingFrameState` 在 Task 1 定义，Task 3/6 使用一致
 - `Corner` 类型在 Task 1 和 Task 3 使用一致
 - `RecordingCanvasSize` 类型与现有定义一致

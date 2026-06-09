@@ -9,6 +9,7 @@
 ## 当前实现分析
 
 `RecordingRangePreview` 组件：
+
 - 框的位置是固定的（居中显示）
 - 框的尺寸由 `canvasSize` 和 CSS 计算，用户无法调整
 - 框的宽高比由录制设置决定（如 16:9、3:4）
@@ -27,7 +28,7 @@
 ```typescript
 type RecordingFrameState = {
   position: { x: number; y: number }; // 框左上角在屏幕上的位置
-  scale: number;                       // 缩放比例，默认 1.0
+  scale: number; // 缩放比例，默认 1.0
 };
 ```
 
@@ -62,12 +63,16 @@ function useRecordingFrame(options: UseRecordingFrameOptions): {
   isDraggingFrame: boolean;
   isResizingFrame: boolean;
   handleFrameDragStart: (e: ReactMouseEvent) => void;
-  handleCornerDragStart: (corner: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right', e: ReactMouseEvent) => void;
+  handleCornerDragStart: (
+    corner: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right',
+    e: ReactMouseEvent,
+  ) => void;
   resetFrame: () => void;
-}
+};
 ```
 
 核心逻辑：
+
 - 框拖动：记录鼠标偏移，更新 position，限制在屏幕边界内
 - 角标缩放：根据拖动方向和距离计算新的 scale，保持宽高比，限制 min/max scale
 - 初始位置：框居中显示
@@ -76,6 +81,7 @@ function useRecordingFrame(options: UseRecordingFrameOptions): {
 **src/hooks/useRecordingFrame.test.ts**
 
 覆盖：
+
 - 初始化时框居中
 - 框拖动更新 position
 - 框拖动边界限制
@@ -110,8 +116,10 @@ function useRecordingFrame(options: UseRecordingFrameOptions): {
   }}
 >
   {/* 角标 */}
-  <span className="recording-range-corner recording-range-corner-top-left"
-    onMouseDown={(e) => handleCornerDragStart('top-left', e)} />
+  <span
+    className="recording-range-corner recording-range-corner-top-left"
+    onMouseDown={(e) => handleCornerDragStart('top-left', e)}
+  />
   {/* ... 其他角标 */}
 </div>
 ```
@@ -119,6 +127,7 @@ function useRecordingFrame(options: UseRecordingFrameOptions): {
 **src/components/RecordingRangePreview.test.tsx**
 
 新增测试：
+
 - 框可以拖动，位置更新
 - 框拖动时摄像头相对位置不变
 - 角标拖动可以缩放框（等比例）
@@ -127,6 +136,7 @@ function useRecordingFrame(options: UseRecordingFrameOptions): {
 **src/styles/global.css**
 
 调整 `.recording-range-frame` 样式：
+
 - 移除固定尺寸计算（`width: min(...)`），改为支持 inline style
 - 添加 `cursor: grab` 默认样式
 - 角标样式调整为可交互（pointer-events）

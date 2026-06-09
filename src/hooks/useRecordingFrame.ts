@@ -71,7 +71,10 @@ export function useRecordingFrame({
   const startMouseRef = useRef({ x: 0, y: 0 });
 
   const clampPosition = useCallback(
-    (position: { x: number; y: number }, scale: number): { x: number; y: number } => {
+    (
+      position: { x: number; y: number },
+      scale: number,
+    ): { x: number; y: number } => {
       const frameWidth = canvasSize.width * scale;
       const frameHeight = canvasSize.height * scale;
       const maxX = window.innerWidth - frameWidth - boundaryPadding;
@@ -170,9 +173,7 @@ export function useRecordingFrame({
 
       if (activeCorner.includes('left')) {
         newX =
-          startPositionRef.current.x +
-          frameWidth -
-          canvasSize.width * newScale;
+          startPositionRef.current.x + frameWidth - canvasSize.width * newScale;
       }
       if (activeCorner.includes('top')) {
         newY =
@@ -201,15 +202,19 @@ export function useRecordingFrame({
       document.removeEventListener('mouseup', handleMouseUp);
       document.body.style.userSelect = '';
     };
-  }, [isResizingFrame, activeCorner, canvasSize, minScale, maxScale, clampPosition]);
+  }, [
+    isResizingFrame,
+    activeCorner,
+    canvasSize,
+    minScale,
+    maxScale,
+    clampPosition,
+  ]);
 
   const resetFrame = useCallback(() => {
     const scale = Math.max(
       minScale,
-      Math.min(
-        maxScale,
-        calculateInitialScale(canvasSize, boundaryPadding),
-      ),
+      Math.min(maxScale, calculateInitialScale(canvasSize, boundaryPadding)),
     );
     setFrameState({
       position: calculateInitialPosition(canvasSize, scale),

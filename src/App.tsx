@@ -38,8 +38,10 @@ function App() {
   const [shouldStartCountdown, setShouldStartCountdown] = useState(false);
   const [recordingCameraOverlayPosition, setRecordingCameraOverlayPosition] =
     useState<RecordingCameraOverlayPosition | undefined>();
-  const [recordingFrameState, setRecordingFrameState] =
-    useState<RecordingFrameState | undefined>();
+  // recordingFrameState 用于后续录制裁剪区域计算
+  const [, setRecordingFrameState] = useState<
+    RecordingFrameState | undefined
+  >();
   const [recordingSettings, setRecordingSettings] = useState<RecordingSettings>(
     () => loadRecordingSettings(),
   );
