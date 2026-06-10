@@ -94,7 +94,7 @@ textarea:focus-visible {
 /* ========== Recording Dock ========== */
 .recording-dock {
   position: absolute;
-  z-index: 10;
+  z-index: 20; /* 确保录制控制块永远在最上层，高于录制范围框 (z-index: 12) */
   display: flex;
   align-items: center;
   gap: 10px;
@@ -778,16 +778,14 @@ textarea:focus-visible {
   place-items: center;
   padding: 0;
   pointer-events: none; /* 允许点击穿透到背后的 Excalidraw */
-  background: rgba(17, 17, 17, 0.16);
+  /* 移除灰色遮罩背景，保持完全透明 */
 }
 
 .recording-range-frame {
   position: absolute;
   border: 2px solid var(--color-accent);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow:
-    0 0 0 9999px rgba(17, 17, 17, 0.16),
-    var(--shadow-elevated);
+  background: transparent; /* 完全透明，无遮罩 */
+  box-shadow: var(--shadow-elevated);
   cursor: grab;
   pointer-events: auto; /* 框本身可以接收事件 */
 }
