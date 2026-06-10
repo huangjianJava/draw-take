@@ -172,7 +172,9 @@ function RecordingDock({
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
+          cursor: draggable.isDragging ? 'grabbing' : 'grab',
         }}
+        {...draggable.handlers}
       >
         <span className="recording-status-dot recording-status-dot-error" />
         <span
@@ -203,7 +205,9 @@ function RecordingDock({
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
+          cursor: draggable.isDragging ? 'grabbing' : 'grab',
         }}
+        {...draggable.handlers}
       >
         <span className="recording-countdown-number">{countdown}</span>
       </section>
@@ -220,7 +224,9 @@ function RecordingDock({
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
+          cursor: draggable.isDragging ? 'grabbing' : 'grab',
         }}
+        {...draggable.handlers}
       >
         <span className="recording-rec-indicator" aria-label="正在录制">
           REC
@@ -250,7 +256,9 @@ function RecordingDock({
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
+          cursor: draggable.isDragging ? 'grabbing' : 'grab',
         }}
+        {...draggable.handlers}
       >
         <span className="recording-status-text" role="status">
           正在整理录制...
