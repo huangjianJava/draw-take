@@ -777,7 +777,7 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   padding: 0;
-  pointer-events: auto;
+  pointer-events: none; /* 允许点击穿透到背后的 Excalidraw */
   background: rgba(17, 17, 17, 0.16);
 }
 
@@ -789,12 +789,14 @@ textarea:focus-visible {
     0 0 0 9999px rgba(17, 17, 17, 0.16),
     var(--shadow-elevated);
   cursor: grab;
+  pointer-events: auto; /* 框本身可以接收事件 */
 }
 
-/* 录制中状态：红色边框 */
+/* 录制中状态：红色边框，不允许交互 */
 .recording-range-frame-recording {
   border-color: var(--color-recording);
   cursor: default;
+  pointer-events: none; /* 录制时点击穿透 */
 }
 
 .recording-range-corner {
