@@ -67,8 +67,12 @@ export function useRecordingFrame({
   const startMouseRef = useRef({ x: 0, y: 0 });
 
   const clampPosition = useCallback(
-    (position: { x: number; y: number }, scale: number): { x: number; y: number } => {
-      // 移除边界限制，允许框移动到任意位置
+    (
+      position: { x: number; y: number },
+      _scale: number, // 未使用，保留参数以便未来恢复边界限制
+    ): { x: number; y: number } => {
+      // 边界限制已禁用，允许框移动到任意位置
+      // 如需恢复边界限制，在此添加计算逻辑
       return position;
     },
     [],
