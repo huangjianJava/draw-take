@@ -776,9 +776,23 @@ textarea:focus-visible {
   z-index: 12;
   display: grid;
   place-items: center;
-  padding: 72px 96px;
+  padding: 24px;
   pointer-events: auto;
   background: rgba(17, 17, 17, 0.16);
+}
+
+/* 大屏幕保持原样 */
+@media (min-width: 1200px) {
+  .recording-range-preview {
+    padding: 72px 96px;
+  }
+}
+
+/* 中等屏幕适度调整 */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .recording-range-preview {
+    padding: 48px 64px;
+  }
 }
 
 .recording-range-frame {
@@ -789,6 +803,12 @@ textarea:focus-visible {
     0 0 0 9999px rgba(17, 17, 17, 0.16),
     var(--shadow-elevated);
   cursor: grab;
+}
+
+/* 录制中状态：红色边框 */
+.recording-range-frame-recording {
+  border-color: var(--color-recording);
+  cursor: default;
 }
 
 .recording-range-corner {

@@ -22,6 +22,7 @@ type RecordingRangePreviewProps = {
   cameraPosition?: RecordingCameraOverlayPosition;
   onCameraPositionChange?: (position: RecordingCameraOverlayPosition) => void;
   onFrameStateChange?: (state: RecordingFrameState) => void;
+  isRecording?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -38,6 +39,7 @@ function RecordingRangePreview({
   cameraPosition,
   onCameraPositionChange,
   onFrameStateChange,
+  isRecording = false,
   onCancel,
   onConfirm,
 }: RecordingRangePreviewProps) {
@@ -54,8 +56,20 @@ function RecordingRangePreview({
   } = useRecordingFrame({ canvasSize });
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.srcObject = cameraStream ?? null;
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (cameraStream) {
+      video.srcObject = cameraStream;
+      // 确保视频开始播放（某些浏览器可能阻止 autoplay）
+      const playPromise = video.play?.();
+      if (playPromise) {
+        playPromise.catch(() => {
+          // autoplay 可能被浏览器阻止，忽略错误
+        });
+      }
+    } else {
+      video.srcObject = null;
     }
   }, [cameraStream]);
 
@@ -76,6 +90,8 @@ function RecordingRangePreview({
   };
 
   const handleFrameMouseDown = (event: ReactMouseEvent) => {
+    // 录制时不允许拖拽
+    if (isRecording) return;
     const target = event.target as HTMLElement;
     if (
       target.classList.contains('recording-range-corner') ||
@@ -89,6 +105,8 @@ function RecordingRangePreview({
   };
 
   const handleCornerMouseDown = (corner: Corner, event: ReactMouseEvent) => {
+    // 录制时不允许缩放
+    if (isRecording) return;
     handleCornerDragStart(corner, event);
   };
 
@@ -164,7 +182,7 @@ function RecordingRangePreview({
     >
       <div
         ref={frameRef}
-        className="recording-range-frame"
+        className={`recording-range-frame ${isRecording ? 'recording-range-frame-recording' : ''}`}
         aria-label="录制内容范围"
         style={
           {
@@ -178,7 +196,7 @@ function RecordingRangePreview({
         }
         onMouseDown={handleFrameMouseDown}
       >
-        {corners.map((corner) => (
+        {!isRecording && corners.map((corner) => (
           <span
             key={corner}
             className={`recording-range-corner recording-range-corner-${corner}`}
@@ -215,23 +233,24 @@ function RecordingRangePreview({
             />
           </button>
         ) : null}
-        {/* 操作条 - 移到框内底部 */}
-        <div className="recording-range-actions-inline">
-          <button
-            className="recording-range-secondary"
-            type="button"
-            onClick={onCancel}
-          >
-            取消
-          </button>
-          <button
-            className="recording-range-primary"
-            type="button"
-            onClick={onConfirm}
-          >
-            开始录制
-          </button>
-        </div>
+        {!isRecording && (
+          <div className="recording-range-actions-inline">
+            <button
+              className="recording-range-secondary"
+              type="button"
+              onClick={onCancel}
+            >
+              取消
+            </button>
+            <button
+              className="recording-range-primary"
+              type="button"
+              onClick={onConfirm}
+            >
+              开始录制
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
