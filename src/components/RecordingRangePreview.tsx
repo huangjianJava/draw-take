@@ -79,6 +79,8 @@ function RecordingRangePreview({
   }, [frameState, onFrameStateChange]);
 
   const handleCameraMouseDown = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    // 录制时不允许拖拽摄像头
+    if (isRecording) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = event.currentTarget.getBoundingClientRect();
@@ -191,7 +193,7 @@ function RecordingRangePreview({
             top: frameState.position.y,
             width: frameWidth,
             height: frameHeight,
-            cursor: isDraggingFrame ? 'grabbing' : 'grab',
+            cursor: isRecording ? 'default' : isDraggingFrame ? 'grabbing' : 'grab',
           } as CSSProperties
         }
         onMouseDown={handleFrameMouseDown}
