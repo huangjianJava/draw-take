@@ -28,6 +28,7 @@ describe('ExportDialog', () => {
       'src',
       'blob:drawtake-video',
     );
+    // 主下载按钮存在
     expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
       'download',
       'drawtake-recording.webm',
@@ -35,6 +36,7 @@ describe('ExportDialog', () => {
     expect(screen.getByText(/QuickTime/)).toHaveTextContent(
       'WebM 若无法在 QuickTime 打开，可用浏览器、VLC 或 IINA 播放。',
     );
+    // 次级下载封面按钮存在
     expect(screen.getByRole('link', { name: '下载封面 PNG' })).toHaveAttribute(
       'href',
       'data:image/png;base64,cover',
@@ -51,6 +53,28 @@ describe('ExportDialog', () => {
     expect(writeText).toHaveBeenCalledWith(
       'DrawTake 白板演示\n\n用一段白板录制讲清楚核心思路。',
     );
+
+    // 复制后显示"已复制"反馈
+    expect(screen.getByText('已复制')).toBeInTheDocument();
+  });
+
+  it('shows copied status briefly after copying', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, {
+      clipboard: { writeText },
+    });
+
+    render(<ExportDialog videoUrl="blob:drawtake-video" />);
+
+    // 点击复制按钮
+    fireEvent.click(screen.getByRole('button', { name: '复制发布文案' }));
+
+    // 复制后显示"已复制"反馈
+    expect(screen.getByText('已复制')).toBeInTheDocument();
+
+    // 按钮变为已复制状态
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass('export-action-copied');
   });
 
   it('calls onClose when the close button is clicked', () => {
@@ -77,5 +101,13 @@ describe('ExportDialog', () => {
     render(<ExportDialog videoUrl="blob:video" />);
 
     fireEvent.keyDown(document, { key: 'Escape' });
+  });
+
+  it('does not show close button when onClose is not provided', () => {
+    render(<ExportDialog videoUrl="blob:video" />);
+
+    expect(
+      screen.queryByRole('button', { name: '关闭' }),
+    ).not.toBeInTheDocument();
   });
 });

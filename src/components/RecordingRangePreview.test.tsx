@@ -1,12 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import RecordingRangePreview from './RecordingRangePreview';
+import type { AspectRatioPreset } from '../features/settings/recordingSettings';
 
 describe('RecordingRangePreview', () => {
-  it('shows the recording content frame with correct dimensions', () => {
+  const defaultPreset: AspectRatioPreset = {
+    id: 'youtube-16-9',
+    ratioLabel: '16:9',
+    platformLabel: 'YouTube',
+    width: 1280,
+    height: 720,
+  };
+
+  it('shows the recording content frame with spec label', () => {
     render(
       <RecordingRangePreview
         canvasSize={{ width: 1280, height: 720 }}
+        aspectRatioPreset={defaultPreset}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
       />,
@@ -15,12 +25,25 @@ describe('RecordingRangePreview', () => {
     expect(
       screen.getByRole('dialog', { name: '确认录制范围' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('最终视频内容范围')).toBeInTheDocument();
+    // 显示规格标签：平台 · 比例 · 尺寸
+    expect(screen.getByText('YouTube · 16:9 · 1280 x 720')).toBeInTheDocument();
     const frame = screen.getByLabelText('录制内容范围');
     expect(frame).toBeInTheDocument();
     expect(frame).toHaveStyle({
       position: 'absolute',
     });
+  });
+
+  it('shows only dimensions when no preset is provided', () => {
+    render(
+      <RecordingRangePreview
+        canvasSize={{ width: 1080, height: 1440 }}
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('1080 x 1440')).toBeInTheDocument();
   });
 
   it('notifies when the user confirms or cancels the range preview', () => {
@@ -30,6 +53,7 @@ describe('RecordingRangePreview', () => {
     render(
       <RecordingRangePreview
         canvasSize={{ width: 720, height: 1280 }}
+        aspectRatioPreset={defaultPreset}
         onCancel={onCancel}
         onConfirm={onConfirm}
       />,
@@ -50,6 +74,7 @@ describe('RecordingRangePreview', () => {
     render(
       <RecordingRangePreview
         canvasSize={{ width: 1280, height: 720 }}
+        aspectRatioPreset={defaultPreset}
         cameraStream={stream}
         cameraPosition={{ x: 1, y: 1 }}
         onCameraPositionChange={vi.fn()}
@@ -74,6 +99,7 @@ describe('RecordingRangePreview', () => {
     render(
       <RecordingRangePreview
         canvasSize={{ width: 1280, height: 720 }}
+        aspectRatioPreset={defaultPreset}
         cameraStream={stream}
         cameraPosition={{ x: 1, y: 1 }}
         onCameraPositionChange={onCameraPositionChange}

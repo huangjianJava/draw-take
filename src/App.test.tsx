@@ -55,11 +55,12 @@ describe('App', () => {
     expect(
       screen.getByRole('button', { name: '开始录制' }),
     ).toBeInTheDocument();
+    // 发布素材按钮不再显示（无预览时）
     expect(
-      screen.getByRole('button', { name: '发布素材' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: '发布素材' }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '录制设置' }),
+      screen.getByRole('button', { name: '录制规格' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: '开启摄像头' }),
@@ -69,7 +70,7 @@ describe('App', () => {
   it('requests camera from the recording settings panel', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
 
     expect(requestMediaSession).toHaveBeenCalledTimes(1);
@@ -82,7 +83,7 @@ describe('App', () => {
     expect(
       screen.getByRole('region', { name: 'DrawTake 录制控件' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('麦克风已就绪')).toBeInTheDocument();
+    expect(await screen.findByText('已就绪')).toBeInTheDocument();
   });
 
   it('shares microphone silent status with the recording dock', async () => {
@@ -102,7 +103,7 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
 
     expect(await screen.findByText('无麦克风')).toBeInTheDocument();
@@ -122,7 +123,7 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
 
     expect(await screen.findByLabelText('摄像头真人预览')).toBeInTheDocument();
@@ -180,7 +181,7 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     expect(await screen.findByLabelText('摄像头真人预览')).toBeInTheDocument();
 
@@ -336,9 +337,7 @@ describe('App', () => {
       expect(
         screen.queryByRole('link', { name: '下载 WebM' }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: '重试录制' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
     } finally {
       unmountApp?.();
       vi.useRealTimers();
@@ -392,8 +391,10 @@ describe('App', () => {
     try {
       unmountApp = render(<App />).unmount;
 
-      fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
-      fireEvent.click(screen.getByRole('button', { name: '3:4 小红书' }));
+      fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
+      fireEvent.click(
+        screen.getByRole('button', { name: '小红书 3:4 1080 x 1440' }),
+      );
       fireEvent.click(screen.getByLabelText('切换光标高亮'));
 
       expect(storage.setItem).toHaveBeenCalledWith(
@@ -456,7 +457,7 @@ describe('App', () => {
 
     const { unmount } = render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     await screen.findByLabelText('摄像头真人预览');
 
@@ -481,7 +482,7 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     await screen.findByLabelText('摄像头真人预览');
 
@@ -506,7 +507,7 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '录制设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '录制规格' }));
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     await screen.findByLabelText('摄像头真人预览');
 

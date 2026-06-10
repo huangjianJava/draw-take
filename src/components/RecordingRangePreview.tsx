@@ -10,10 +10,14 @@ import {
   type RecordingFrameState,
 } from '../hooks/useRecordingFrame';
 import type { RecordingCameraOverlayPosition } from '../features/recording/recordingCameraOverlay';
-import type { RecordingCanvasSize } from '../features/settings/recordingSettings';
+import type {
+  AspectRatioPreset,
+  RecordingCanvasSize,
+} from '../features/settings/recordingSettings';
 
 type RecordingRangePreviewProps = {
   canvasSize: RecordingCanvasSize;
+  aspectRatioPreset?: AspectRatioPreset;
   cameraStream?: MediaStream;
   cameraPosition?: RecordingCameraOverlayPosition;
   onCameraPositionChange?: (position: RecordingCameraOverlayPosition) => void;
@@ -29,6 +33,7 @@ type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 function RecordingRangePreview({
   canvasSize,
+  aspectRatioPreset,
   cameraStream,
   cameraPosition,
   onCameraPositionChange,
@@ -75,7 +80,8 @@ function RecordingRangePreview({
     if (
       target.classList.contains('recording-range-corner') ||
       target.classList.contains('recording-range-camera') ||
-      target.closest('.recording-range-camera')
+      target.closest('.recording-range-camera') ||
+      target.closest('.recording-range-actions-inline')
     ) {
       return;
     }
@@ -144,6 +150,11 @@ function RecordingRangePreview({
     'bottom-right',
   ];
 
+  // 构建规格标签
+  const specLabel = aspectRatioPreset
+    ? `${aspectRatioPreset.platformLabel} · ${aspectRatioPreset.ratioLabel} · ${aspectRatioPreset.width} x ${aspectRatioPreset.height}`
+    : `${canvasSize.width} x ${canvasSize.height}`;
+
   return (
     <section
       className="recording-range-preview"
@@ -174,7 +185,8 @@ function RecordingRangePreview({
             onMouseDown={(e) => handleCornerMouseDown(corner, e)}
           />
         ))}
-        <span className="recording-range-label">最终视频内容范围</span>
+        {/* 规格标签 - 显示平台、比例、尺寸 */}
+        <span className="recording-range-spec-label">{specLabel}</span>
         {cameraStream && cameraPosition ? (
           <button
             className="recording-range-camera"
@@ -203,22 +215,23 @@ function RecordingRangePreview({
             />
           </button>
         ) : null}
-      </div>
-      <div className="recording-range-actions">
-        <button
-          className="recording-range-secondary"
-          type="button"
-          onClick={onCancel}
-        >
-          取消
-        </button>
-        <button
-          className="recording-range-primary"
-          type="button"
-          onClick={onConfirm}
-        >
-          开始录制
-        </button>
+        {/* 操作条 - 移到框内底部 */}
+        <div className="recording-range-actions-inline">
+          <button
+            className="recording-range-secondary"
+            type="button"
+            onClick={onCancel}
+          >
+            取消
+          </button>
+          <button
+            className="recording-range-primary"
+            type="button"
+            onClick={onConfirm}
+          >
+            开始录制
+          </button>
+        </div>
       </div>
     </section>
   );

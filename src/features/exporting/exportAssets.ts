@@ -39,13 +39,15 @@ export function createCoverPng(title = DEFAULT_TITLE) {
       context.drawImage(sourceCanvas, 0, 0, canvas.width, canvas.height);
     });
 
-  context.fillStyle = 'rgba(17, 24, 39, 0.9)';
+  context.fillStyle = 'rgba(17, 17, 17, 0.92)';
   context.fillRect(72, 520, 760, 112);
   context.fillStyle = '#ffffff';
-  context.font = '700 44px Inter, sans-serif';
-  context.fillText(title.trim() || DEFAULT_TITLE, 104, 585, 680);
-  context.font = '600 24px Inter, sans-serif';
-  context.fillText('DrawTake', 104, 620);
+  context.font =
+    '600 40px "SF Pro Display", "Helvetica Neue", system-ui, sans-serif';
+  context.fillText(title.trim() || DEFAULT_TITLE, 104, 582, 680);
+  context.font =
+    '500 20px "SF Pro Display", "Helvetica Neue", system-ui, sans-serif';
+  context.fillText('DrawTake', 104, 614);
 
   return canvas.toDataURL('image/png');
 }

@@ -1,4 +1,4 @@
-import { RotateCcw, Settings, Square, Upload, Video } from 'lucide-react';
+import { Settings, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { MediaSessionState } from '../features/media/mediaService';
 import { useDraggable } from '../hooks/useDraggable';
@@ -14,17 +14,15 @@ type RecordingDockProps = {
   onRecordingStart?: () => void;
   onRecordingStop?: () => void;
   onRetry?: () => void;
-  onOpenSettings?: () => void; // 新增属性
+  onOpenSettings?: () => void;
 };
 
 function getMicrophoneStatusLabel(mediaSession?: MediaSessionState | null) {
   if (!mediaSession) {
-    return '麦克风待授权';
+    return '待授权';
   }
 
-  return mediaSession.microphone.status === 'ready'
-    ? '麦克风已就绪'
-    : '无麦克风';
+  return mediaSession.microphone.status === 'ready' ? '已就绪' : '无麦克风';
 }
 
 function formatElapsedSeconds(totalSeconds: number) {
@@ -45,7 +43,7 @@ function RecordingDock({
   onRecordingStart,
   onRecordingStop,
   onRetry,
-  onOpenSettings, // 新增属性
+  onOpenSettings,
 }: RecordingDockProps) {
   const [mode, setMode] = useState<RecordingMode>('idle');
   const [countdown, setCountdown] = useState(3);
@@ -53,12 +51,12 @@ function RecordingDock({
   const hasNotifiedRecordingStartRef = useRef(false);
   const previousShouldStartCountdownRef = useRef(false);
 
-  // 使用拖拽Hook，初始位置为右侧中央
+  // 使用拖拽Hook，初始位置为右侧中央偏下
   const draggable = useDraggable({
     initialPosition: {
-      x: window.innerWidth - 140,
-      y: window.innerHeight / 2 - 100,
-    }, // 基于原始位置
+      x: window.innerWidth - 260,
+      y: window.innerHeight - 80,
+    },
     storageKey: 'recordingDockPosition',
     boundaryPadding: 20,
   });
@@ -162,56 +160,57 @@ function RecordingDock({
     onRetry?.();
   }
 
-  // 根据模式决定是否显示拖动句柄
   const showHandle = mode === 'idle';
 
+  // 错误状态
   if (recordingError) {
     return (
       <section
-        className="recording-dock recording-dock-status"
+        className="recording-dock recording-dock-error"
         aria-label="DrawTake 录制控件"
         style={{
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
-          cursor: draggable.isDragging ? 'grabbing' : 'default',
         }}
       >
-        <p className="recording-error" role="status">
+        <span className="recording-status-dot recording-status-dot-error" />
+        <span
+          className="recording-status-text recording-status-text-error"
+          role="status"
+        >
           {recordingError}
-        </p>
+        </span>
         <button
-          className="recording-retry-button"
+          className="recording-action-button"
           type="button"
-          aria-label="重试录制"
-          title="重试录制"
+          aria-label="重试"
           onClick={retryRecording}
         >
-          <RotateCcw size={18} aria-hidden="true" />
+          重试
         </button>
       </section>
     );
   }
 
+  // 倒计时状态
   if (mode === 'countdown') {
     return (
       <section
-        className="recording-dock recording-dock-status"
+        className="recording-dock recording-dock-countdown"
         aria-label="DrawTake 录制控件"
         style={{
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
-          cursor: 'default',
         }}
       >
-        <span className="recording-countdown" aria-live="polite">
-          {countdown}
-        </span>
+        <span className="recording-countdown-number">{countdown}</span>
       </section>
     );
   }
 
+  // 录制中状态：REC + timer + stop
   if (mode === 'recording') {
     return (
       <section
@@ -221,47 +220,49 @@ function RecordingDock({
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
-          cursor: 'default',
         }}
       >
+        <span className="recording-rec-indicator" aria-label="正在录制">
+          REC
+        </span>
         <span className="recording-timer" role="timer" aria-label="录制计时">
           {formatElapsedSeconds(elapsedSeconds)}
         </span>
         <button
-          className="stop-recording-button"
+          className="recording-stop-button"
           type="button"
           aria-label="停止录制"
-          title="停止录制"
           onClick={stopRecording}
         >
-          <Square size={18} aria-hidden="true" />
+          停止
         </button>
       </section>
     );
   }
 
+  // 生成预览状态
   if (mode === 'generating') {
     return (
       <section
-        className="recording-dock recording-dock-status"
+        className="recording-dock recording-dock-generating"
         aria-label="DrawTake 录制控件"
         style={{
           position: 'absolute',
           left: draggable.position.x,
           top: draggable.position.y,
-          cursor: 'default',
         }}
       >
-        <p className="recording-generating" role="status">
-          正在生成预览...
-        </p>
+        <span className="recording-status-text" role="status">
+          正在整理录制...
+        </span>
       </section>
     );
   }
 
+  // idle 状态：横向 mini bar
   return (
     <section
-      className="recording-dock"
+      className="recording-dock recording-dock-idle"
       aria-label="DrawTake 录制控件"
       style={{
         position: 'absolute',
@@ -275,34 +276,28 @@ function RecordingDock({
       }}
       {...draggable.handlers}
     >
-      <p className="recording-audio-status">
+      <span
+        className={`recording-status-dot ${mediaSession?.microphone.status === 'ready' ? 'recording-status-dot-ready' : ''}`}
+      />
+      <span className="recording-status-text">
         {getMicrophoneStatusLabel(mediaSession)}
-      </p>
+      </span>
       <button
-        className="icon-button"
+        className="recording-settings-button"
         type="button"
-        aria-label="录制设置"
-        title="录制设置"
-        onClick={onOpenSettings} // 使用传入的回调
+        aria-label="录制规格"
+        onClick={onOpenSettings}
       >
-        <Settings size={18} aria-hidden="true" />
+        <Settings size={16} aria-hidden="true" />
       </button>
       <button
-        className="icon-button"
-        type="button"
-        aria-label="发布素材"
-        title="发布素材"
-      >
-        <Upload size={18} aria-hidden="true" />
-      </button>
-      <button
-        className="record-button"
+        className="recording-start-button"
         type="button"
         aria-label="开始录制"
-        title="开始录制"
         onClick={onRecordingIntent ?? startCountdown}
       >
-        <Video size={20} aria-hidden="true" />
+        <Video size={16} aria-hidden="true" />
+        开始录制
       </button>
     </section>
   );

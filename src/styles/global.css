@@ -1,14 +1,37 @@
 :root {
-  color: #1f2937;
-  background: #ffffff;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  /* 字体 */
+  --font-ui:
+    'SF Pro Display', 'Geist Sans', 'Helvetica Neue', system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', 'SF Mono', 'JetBrains Mono', monospace;
+
+  /* 颜色 */
+  --color-bg-page: #fbfbfa;
+  --color-bg-panel: #ffffff;
+  --color-bg-secondary: #f7f6f3;
+  --color-text-primary: #111111;
+  --color-text-secondary: #787774;
+  --color-border: #eaeaea;
+  --color-border-hover: #d4d4d4;
+  --color-accent: #111111;
+  --color-accent-hover: #333333;
+  --color-recording: #dc2626;
+  --color-recording-bg: #fef2f2;
+  --color-success: #111111;
+
+  /* 半径 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* 阴影 */
+  --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.06);
+
+  /* 基础样式 */
+  color: var(--color-text-primary);
+  background: var(--color-bg-page);
+  font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -29,11 +52,20 @@ textarea {
   font: inherit;
 }
 
+/* 焦点状态 */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ========== App Shell ========== */
 .app-shell {
   position: relative;
   overflow: hidden;
   min-height: 100vh;
-  background: #ffffff;
+  background: var(--color-bg-page);
 }
 
 .whiteboard-canvas {
@@ -49,130 +81,225 @@ textarea {
   z-index: 10;
   max-width: min(320px, calc(100vw - 40px));
   margin: 0;
-  padding: 9px 12px;
-  border: 1px solid #fed7aa;
-  border-radius: 8px;
-  color: #7c2d12;
-  background: #fff7ed;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-subtle);
   font-size: 14px;
-  line-height: 1.35;
+  line-height: 1.45;
 }
 
+/* ========== Recording Dock ========== */
 .recording-dock {
   position: absolute;
   z-index: 10;
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  justify-items: center;
-  width: 116px;
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--shadow-subtle);
 }
 
-.icon-button,
-.record-button {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  cursor: pointer;
+/* idle 状态：横向 mini bar */
+.recording-dock-idle {
+  width: auto;
+  min-width: 220px;
 }
 
-.icon-button {
-  color: #374151;
-  background: #f3f4f6;
+/* 状态点 */
+.recording-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
 }
 
-.icon-button:hover {
-  background: #e5e7eb;
+.recording-status-dot-ready {
+  background: var(--color-accent);
 }
 
-.record-button {
-  color: #ffffff;
-  background: #dc2626;
+.recording-status-dot-error {
+  background: var(--color-recording);
 }
 
-.record-button:hover {
-  background: #b91c1c;
-}
-
-.recording-audio-status {
-  max-width: 96px;
+/* 状态文本 */
+.recording-status-text {
   margin: 0;
-  color: #374151;
+  color: var(--color-text-secondary);
   font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
+  line-height: 1.4;
 }
 
-.recording-dock-status,
-.recording-dock-recording {
-  justify-items: center;
+.recording-status-text-error {
+  color: var(--color-recording);
 }
 
-.recording-countdown {
+/* 设置按钮（次级） */
+.recording-settings-button {
   display: grid;
-  width: 54px;
-  height: 54px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.recording-settings-button:hover {
+  background: var(--color-bg-secondary);
+}
+
+.recording-settings-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 开始录制按钮（主按钮） */
+.recording-start-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  color: #ffffff;
+  background: var(--color-accent);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+
+.recording-start-button:hover {
+  background: var(--color-accent-hover);
+}
+
+.recording-start-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 倒计时状态 */
+.recording-dock-countdown {
+  width: auto;
+  padding: 12px 16px;
+}
+
+.recording-countdown-number {
+  display: grid;
+  width: 48px;
+  height: 48px;
   place-items: center;
   border-radius: 50%;
   color: #ffffff;
-  background: #111827;
-  font-size: 28px;
-  font-weight: 700;
+  background: var(--color-accent);
+  font-size: 24px;
+  font-weight: 600;
 }
 
+/* 录制中状态：REC + timer + stop */
 .recording-dock-recording {
-  width: 126px;
+  width: auto;
+  min-width: 160px;
+  padding: 10px 14px;
+}
+
+.recording-rec-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-recording);
+  background: var(--color-recording-bg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.recording-rec-indicator::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-recording);
 }
 
 .recording-timer {
-  width: 74px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  color: #111827;
-  background: #f3f4f6;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.stop-recording-button,
-.recording-retry-button {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  color: #ffffff;
-  background: #111827;
-  cursor: pointer;
-}
-
-.stop-recording-button:hover,
-.recording-retry-button:hover {
-  background: #374151;
-}
-
-.recording-error,
-.recording-generating {
-  max-width: 116px;
-  margin: 0;
-  color: #374151;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  background: var(--color-bg-secondary);
   font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.recording-error {
-  color: #991b1b;
+.recording-stop-button {
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  color: #ffffff;
+  background: var(--color-accent);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+
+.recording-stop-button:hover {
+  background: var(--color-accent-hover);
+}
+
+.recording-stop-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 生成预览状态 */
+.recording-dock-generating {
+  width: auto;
+  min-width: 140px;
+  padding: 10px 14px;
+}
+
+/* 错误状态 */
+.recording-dock-error {
+  width: auto;
+  min-width: 180px;
+  padding: 10px 14px;
+}
+
+.recording-action-button {
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  color: #ffffff;
+  background: var(--color-accent);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+
+.recording-action-button:hover {
+  background: var(--color-accent-hover);
+}
+
+.recording-action-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .recording-canvas,
@@ -184,7 +311,7 @@ textarea {
   opacity: 0;
 }
 
-/* 设置面板 */
+/* ========== Settings Panel ========== */
 .settings-panel-backdrop {
   position: fixed;
   inset: 0;
@@ -192,19 +319,19 @@ textarea {
   display: grid;
   place-items: center;
   padding: 24px;
-  background-color: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
 }
 
 .settings-panel {
   display: grid;
   width: min(420px, calc(100vw - 48px));
   gap: 16px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-elevated);
 }
 
 .settings-panel-header {
@@ -215,8 +342,8 @@ textarea {
 
 .settings-panel-title {
   margin: 0;
-  color: #111827;
-  font-size: 16px;
+  color: var(--color-text-primary);
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -226,20 +353,26 @@ textarea {
   height: 32px;
   place-items: center;
   border: 0;
-  border-radius: 6px;
-  color: #374151;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
   background: transparent;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .settings-close-button:hover {
-  background: #f3f4f6;
+  background: var(--color-bg-secondary);
+}
+
+.settings-close-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .settings-panel-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .settings-section {
@@ -249,9 +382,11 @@ textarea {
 
 .settings-section-title {
   margin: 0;
-  color: #111827;
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .aspect-ratio-grid {
@@ -263,40 +398,58 @@ textarea {
 .aspect-ratio-option {
   display: grid;
   gap: 2px;
-  min-height: 52px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 8px;
-  color: #111827;
-  background: #ffffff;
+  min-height: 64px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-panel);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.aspect-ratio-option:hover {
+  border-color: var(--color-border-hover);
+}
+
+.aspect-ratio-option:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .aspect-ratio-option[aria-pressed='true'] {
-  border-color: #dc2626;
-  color: #991b1b;
-  background: #fef2f2;
+  border-color: var(--color-accent);
+  background: var(--color-bg-panel);
+}
+
+.aspect-ratio-platform {
+  color: var(--color-text-secondary);
+  font-size: 11px;
 }
 
 .aspect-ratio-value {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.aspect-ratio-label {
-  color: #6b7280;
-  font-size: 12px;
+.aspect-ratio-size {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-family: var(--font-mono);
 }
 
 .settings-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 2px 0;
 }
 
 .settings-option-label {
   margin: 0;
-  color: #111827;
+  color: var(--color-text-primary);
   font-size: 14px;
 }
 
@@ -320,31 +473,37 @@ textarea {
   right: 0;
   bottom: 0;
   border-radius: 34px;
-  background-color: #d1d5db;
-  transition: 0.4s;
+  background-color: var(--color-border);
+  transition: 0.2s;
   cursor: pointer;
 }
 
 .settings-toggle-slider::before {
   position: absolute;
   content: '';
-  height: 16px;
-  width: 16px;
-  left: 4px;
-  bottom: 4px;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
   border-radius: 50%;
   background-color: white;
-  transition: 0.4s;
+  transition: 0.2s;
 }
 
 .settings-checkbox:checked + .settings-toggle-slider {
-  background-color: #dc2626;
+  background-color: var(--color-accent);
 }
 
 .settings-checkbox:checked + .settings-toggle-slider::before {
   transform: translateX(20px);
 }
 
+.settings-checkbox:focus-visible + .settings-toggle-slider {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ========== Export Dialog ========== */
 .export-dialog-backdrop {
   position: absolute;
   inset: 0;
@@ -357,13 +516,13 @@ textarea {
 
 .export-dialog {
   display: grid;
-  width: min(720px, calc(100vw - 48px));
-  gap: 14px;
-  padding: 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  width: min(860px, calc(100vw - 48px));
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: var(--shadow-elevated);
   pointer-events: auto;
 }
 
@@ -375,8 +534,8 @@ textarea {
 
 .export-dialog-title {
   margin: 0;
-  color: #111827;
-  font-size: 16px;
+  color: var(--color-text-primary);
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -386,75 +545,173 @@ textarea {
   height: 32px;
   place-items: center;
   border: 0;
-  border-radius: 6px;
-  color: #374151;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
   background: transparent;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .export-close-button:hover {
-  background: #f3f4f6;
+  background: var(--color-bg-secondary);
+}
+
+.export-close-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 双列布局容器 */
+.export-content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+}
+
+/* 移动端单列 */
+@media (max-width: 640px) {
+  .export-content {
+    grid-template-columns: 1fr;
+  }
+
+  .export-dialog {
+    width: calc(100vw - 32px);
+  }
+}
+
+/* 左侧：视频预览 */
+.export-video-column {
+  display: grid;
+  gap: 10px;
 }
 
 .export-video-preview {
   width: 100%;
-  max-height: min(360px, 46vh);
-  border: 2px solid #ffffff;
-  border-radius: 8px;
-  background: #111827;
+  max-height: min(400px, 50vh);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-text-primary);
 }
 
 .export-playback-note {
   margin: 0;
-  color: #4b5563;
-  font-size: 13px;
-  line-height: 1.35;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 右侧：发布信息 */
+.export-info-column {
+  display: grid;
+  gap: 14px;
 }
 
 .export-fields {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .export-field {
   display: grid;
   gap: 6px;
-  color: #374151;
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 
 .export-field input,
 .export-field textarea {
   width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: #111827;
-  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  color: var(--color-text-primary);
+  background: var(--color-bg-panel);
+  transition: border-color 0.15s ease;
 }
 
-.export-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: end;
+.export-field input:hover,
+.export-field textarea:hover {
+  border-color: var(--color-border-hover);
+}
+
+.export-field input:focus,
+.export-field textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+/* 主操作区 */
+.export-primary-actions {
+  display: grid;
   gap: 8px;
 }
 
+/* 次级操作区 */
+.export-secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* 操作按钮 */
 .export-action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 38px;
   border: 0;
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: #ffffff;
-  background: #111827;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
+/* 主按钮 */
+.export-action-primary {
+  color: #ffffff;
+  background: var(--color-accent);
+}
+
+.export-action-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.export-action-primary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 次级按钮 */
+.export-action-secondary {
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  font-size: 13px;
+}
+
+.export-action-secondary:hover {
+  background: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.export-action-secondary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 已复制状态 */
+.export-action-copied {
+  color: var(--color-accent);
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-accent);
+}
+
+/* ========== Camera Bubble ========== */
 .camera-bubble-stack {
   position: absolute;
   z-index: 11;
@@ -473,14 +730,14 @@ textarea {
   overflow: hidden;
   width: 144px;
   height: 144px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.2);
+  border: 2px solid var(--color-bg-panel);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-subtle);
 }
 
 .camera-bubble-preview {
   position: relative;
-  background: #111827;
+  background: var(--color-text-primary);
   cursor: inherit;
 }
 
@@ -498,20 +755,21 @@ textarea {
   bottom: calc(100% + 10px);
   max-width: min(300px, calc(100vw - 40px));
   margin: 0;
-  padding: 9px 12px;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  color: #1e3a8a;
-  background: #eff6ff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-subtle);
   font-size: 14px;
-  line-height: 1.35;
+  line-height: 1.45;
 }
 
 .camera-bubble-stack-warning-only .camera-bubble-warning {
   bottom: 0;
 }
 
+/* ========== Recording Range Preview ========== */
 .recording-range-preview {
   position: absolute;
   inset: 0;
@@ -520,94 +778,118 @@ textarea {
   place-items: center;
   padding: 72px 96px;
   pointer-events: auto;
-  background: rgba(17, 24, 39, 0.24);
+  background: rgba(17, 17, 17, 0.16);
 }
 
 .recording-range-frame {
   position: absolute;
-  border: 2px solid #22c55e;
-  background: rgba(255, 255, 255, 0.82);
+  border: 2px solid var(--color-accent);
+  background: rgba(255, 255, 255, 0.88);
   box-shadow:
-    0 0 0 9999px rgba(17, 24, 39, 0.24),
-    0 18px 60px rgba(15, 23, 42, 0.16);
+    0 0 0 9999px rgba(17, 17, 17, 0.16),
+    var(--shadow-elevated);
   cursor: grab;
 }
 
 .recording-range-corner {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 2px solid #22c55e;
-  border-radius: 4px;
-  background: #ffffff;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-accent);
+  border-radius: 2px;
+  background: var(--color-bg-panel);
   pointer-events: auto;
 }
 
 .recording-range-corner-top-left {
-  top: -8px;
-  left: -8px;
+  top: -7px;
+  left: -7px;
   cursor: nwse-resize;
 }
 
 .recording-range-corner-top-right {
-  top: -8px;
-  right: -8px;
+  top: -7px;
+  right: -7px;
   cursor: nesw-resize;
 }
 
 .recording-range-corner-bottom-left {
-  bottom: -8px;
-  left: -8px;
+  bottom: -7px;
+  left: -7px;
   cursor: nesw-resize;
 }
 
 .recording-range-corner-bottom-right {
-  right: -8px;
-  bottom: -8px;
+  right: -7px;
+  bottom: -7px;
   cursor: nwse-resize;
 }
 
-.recording-range-label {
+/* 规格标签 - 显示平台、比例、尺寸 */
+.recording-range-spec-label {
   position: absolute;
-  top: 18px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  color: #16a34a;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.recording-range-actions {
+/* 操作条 - 框内底部 */
+.recording-range-actions-inline {
   position: absolute;
-  top: 24px;
-  right: 24px;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
   display: inline-flex;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
+  box-shadow: var(--shadow-subtle);
 }
 
 .recording-range-primary,
 .recording-range-secondary {
-  min-height: 38px;
+  min-height: 34px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
 }
 
 .recording-range-primary {
   color: #ffffff;
-  background: #16a34a;
+  background: var(--color-accent);
+}
+
+.recording-range-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.recording-range-primary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .recording-range-secondary {
-  color: #374151;
-  background: #f3f4f6;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+}
+
+.recording-range-secondary:hover {
+  background: var(--color-border);
+}
+
+.recording-range-secondary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .recording-range-camera {
@@ -615,11 +897,11 @@ textarea {
   overflow: hidden;
   width: 144px;
   height: 144px;
-  border: 2px solid #ffffff;
-  border-radius: 50%;
+  border: 2px solid var(--color-bg-panel);
+  border-radius: var(--radius-lg);
   padding: 0;
-  background: #111827;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.2);
+  background: var(--color-text-primary);
+  box-shadow: var(--shadow-subtle);
 }
 
 .recording-range-camera-video {

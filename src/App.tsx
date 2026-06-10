@@ -245,6 +245,9 @@ function App() {
       {isRangePreviewOpen ? (
         <RecordingRangePreview
           canvasSize={recordingCanvasSize}
+          aspectRatioPreset={ASPECT_RATIO_PRESETS.find(
+            (preset) => preset.id === recordingSettings.aspectRatioPresetId,
+          )}
           cameraStream={
             recordingSettings.cameraEnabled &&
             mediaSession?.camera.status === 'ready'

@@ -34,8 +34,8 @@ describe('exportAssets', () => {
         'data:image/png;base64,cover',
       );
       expect(drawImage).toHaveBeenCalledWith(sourceCanvas, 0, 0, 1280, 720);
-      expect(fillText).toHaveBeenCalledWith('DrawTake 白板演示', 104, 585, 680);
-      expect(fillText).toHaveBeenCalledWith('DrawTake', 104, 620);
+      expect(fillText).toHaveBeenCalledWith('DrawTake 白板演示', 104, 582, 680);
+      expect(fillText).toHaveBeenCalledWith('DrawTake', 104, 614);
     } finally {
       sourceCanvas.remove();
       getContextSpy.mockRestore();

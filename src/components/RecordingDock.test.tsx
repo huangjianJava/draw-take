@@ -7,19 +7,23 @@ describe('RecordingDock', () => {
     vi.useRealTimers();
   });
 
-  it('shows the default Excalicord-style recording actions', () => {
+  it('shows the idle recording dock with main start button', () => {
     render(<RecordingDock />);
 
-    expect(screen.getByText('麦克风待授权')).toBeInTheDocument();
+    // 状态点存在
+    expect(screen.getByText('待授权')).toBeInTheDocument();
+    // 设置按钮存在
     expect(
-      screen.getByRole('button', { name: '录制设置' }),
+      screen.getByRole('button', { name: '录制规格' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: '发布素材' }),
-    ).toBeInTheDocument();
+    // 开始录制主按钮存在
     expect(
       screen.getByRole('button', { name: '开始录制' }),
     ).toBeInTheDocument();
+    // 发布素材入口不再显示（无预览时）
+    expect(
+      screen.queryByRole('button', { name: '发布素材' }),
+    ).not.toBeInTheDocument();
   });
 
   it('runs a 3 second countdown before showing the recording timer and stop button', () => {
@@ -59,6 +63,25 @@ describe('RecordingDock', () => {
     );
   });
 
+  it('shows REC indicator and timer during recording', () => {
+    vi.useFakeTimers();
+
+    render(<RecordingDock />);
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    // 录制中状态显示 REC 指示器
+    expect(screen.getByLabelText('正在录制')).toHaveTextContent('REC');
+    expect(screen.getByRole('timer', { name: '录制计时' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '停止录制' }),
+    ).toBeInTheDocument();
+  });
+
   it('asks the parent to confirm the recording range before countdown', () => {
     const onRecordingIntent = vi.fn();
 
@@ -96,7 +119,7 @@ describe('RecordingDock', () => {
     expect(onRecordingStart).toHaveBeenCalledTimes(1);
   });
 
-  it('moves to the preview generation flow after stopping a recording', () => {
+  it('shows stable generating text after stopping a recording', () => {
     vi.useFakeTimers();
 
     render(<RecordingDock />);
@@ -108,7 +131,8 @@ describe('RecordingDock', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '停止录制' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('正在生成预览...');
+    // 生成预览状态显示稳定文案
+    expect(screen.getByRole('status')).toHaveTextContent('正在整理录制...');
   });
 
   it('returns to idle controls once a recording preview is ready', () => {
@@ -165,7 +189,7 @@ describe('RecordingDock', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('录制启动失败');
 
-    fireEvent.click(screen.getByRole('button', { name: '重试录制' }));
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

@@ -1,4 +1,4 @@
-import { Copy, Download, ImageDown, X } from 'lucide-react';
+import { Check, Copy, Download, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   createCoverPng,
@@ -15,6 +15,7 @@ type ExportDialogProps = {
 function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
   const [title, setTitle] = useState(getDefaultPublishTitle);
   const [summary, setSummary] = useState(getDefaultPublishSummary);
+  const [copied, setCopied] = useState(false);
   const coverPngUrl = useMemo(() => createCoverPng(title), [title]);
 
   useEffect(() => {
@@ -37,8 +38,11 @@ function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
     };
   }, [onClose]);
 
+  // 复制后显示"已复制"状态，2秒后恢复
   function copyPublishText() {
     void navigator.clipboard?.writeText(createPublishText({ title, summary }));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   function handleBackdropClick(event: React.MouseEvent) {
@@ -56,73 +60,97 @@ function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
       <div className="export-dialog" role="dialog" aria-label="导出录制">
         <div className="export-dialog-header">
           <h2 className="export-dialog-title">导出录制</h2>
-          <button
-            className="export-close-button"
-            type="button"
-            aria-label="关闭"
-            title="关闭"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          {onClose ? (
+            <button
+              className="export-close-button"
+              type="button"
+              aria-label="关闭"
+              onClick={onClose}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
-        <video
-          className="export-video-preview"
-          src={videoUrl}
-          controls
-          aria-label="录制视频预览"
-        />
-        <p className="export-playback-note">
-          WebM 若无法在 QuickTime 打开，可用浏览器、VLC 或 IINA 播放。
-        </p>
-        <div className="export-fields">
-          <label className="export-field">
-            <span>发布标题</span>
-            <input
-              value={title}
-              aria-label="发布标题"
-              onChange={(event) => {
-                setTitle(event.target.value);
-              }}
+
+        {/* 桌面端双列布局：左侧视频预览，右侧发布信息 */}
+        <div className="export-content">
+          <div className="export-video-column">
+            <video
+              className="export-video-preview"
+              src={videoUrl}
+              controls
+              aria-label="录制视频预览"
             />
-          </label>
-          <label className="export-field">
-            <span>发布摘要</span>
-            <textarea
-              value={summary}
-              aria-label="发布摘要"
-              rows={3}
-              onChange={(event) => {
-                setSummary(event.target.value);
-              }}
-            />
-          </label>
-        </div>
-        <div className="export-actions">
-          <a
-            className="export-action"
-            href={videoUrl}
-            download="drawtake-recording.webm"
-          >
-            <Download size={16} aria-hidden="true" />
-            下载 WebM
-          </a>
-          <a
-            className="export-action"
-            href={coverPngUrl}
-            download="drawtake-cover.png"
-          >
-            <ImageDown size={16} aria-hidden="true" />
-            下载封面 PNG
-          </a>
-          <button
-            className="export-action"
-            type="button"
-            onClick={copyPublishText}
-          >
-            <Copy size={16} aria-hidden="true" />
-            复制发布文案
-          </button>
+            <p className="export-playback-note">
+              WebM 若无法在 QuickTime 打开，可用浏览器、VLC 或 IINA 播放。
+            </p>
+          </div>
+
+          <div className="export-info-column">
+            <div className="export-fields">
+              <label className="export-field">
+                <span>发布标题</span>
+                <input
+                  value={title}
+                  aria-label="发布标题"
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                  }}
+                />
+              </label>
+              <label className="export-field">
+                <span>发布摘要</span>
+                <textarea
+                  value={summary}
+                  aria-label="发布摘要"
+                  rows={3}
+                  onChange={(event) => {
+                    setSummary(event.target.value);
+                  }}
+                />
+              </label>
+            </div>
+
+            {/* 主操作：下载 WebM */}
+            <div className="export-primary-actions">
+              <a
+                className="export-action export-action-primary"
+                href={videoUrl}
+                download="drawtake-recording.webm"
+              >
+                <Download size={16} aria-hidden="true" />
+                下载 WebM
+              </a>
+            </div>
+
+            {/* 次级操作：下载封面、复制文案 */}
+            <div className="export-secondary-actions">
+              <a
+                className="export-action export-action-secondary"
+                href={coverPngUrl}
+                download="drawtake-cover.png"
+              >
+                下载封面 PNG
+              </a>
+              <button
+                className={`export-action export-action-secondary ${copied ? 'export-action-copied' : ''}`}
+                type="button"
+                onClick={copyPublishText}
+              >
+                {copied ? (
+                  <>
+                    <Check size={14} aria-hidden="true" />
+                    已复制
+                  </>
+                ) : (
+                  <>
+                    <Copy size={14} aria-hidden="true" />
+                    复制发布文案
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
