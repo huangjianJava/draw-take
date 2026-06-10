@@ -123,7 +123,7 @@ function App() {
   }, []);
 
   const handleConfirmRangePreview = useCallback(() => {
-    setIsRangePreviewOpen(false);
+    // 不关闭录制范围预览，让用户在录制时看到录制范围
     setShouldStartCountdown(true);
   }, []);
 
@@ -139,6 +139,7 @@ function App() {
     const session = recordingSessionRef.current;
     recordingSessionRef.current = null;
     setIsRecording(false);
+    setIsRangePreviewOpen(false);
     setRecordingCameraOverlayPosition(undefined);
 
     if (!session) {
@@ -242,7 +243,7 @@ function App() {
           onSessionChange={setMediaSession}
         />
       ) : null}
-      {isRangePreviewOpen ? (
+      {(isRangePreviewOpen || isRecording) ? (
         <RecordingRangePreview
           canvasSize={recordingCanvasSize}
           aspectRatioPreset={ASPECT_RATIO_PRESETS.find(
@@ -257,6 +258,7 @@ function App() {
           cameraPosition={recordingCameraOverlayPosition}
           onCameraPositionChange={setRecordingCameraOverlayPosition}
           onFrameStateChange={setRecordingFrameState}
+          isRecording={isRecording}
           onCancel={handleCancelRangePreview}
           onConfirm={handleConfirmRangePreview}
         />
