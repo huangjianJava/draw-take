@@ -34,9 +34,9 @@ export function getRecordingCameraOverlayCanvasLayout({
 }): CameraAvatarLayout {
   const baseLayout = getCameraAvatarLayout(canvasSize);
   const maxLeft =
-    canvasSize.width - baseLayout.diameter - RECORDING_CAMERA_OVERLAY_MARGIN;
+    canvasSize.width - baseLayout.width - RECORDING_CAMERA_OVERLAY_MARGIN;
   const maxTop =
-    canvasSize.height - baseLayout.diameter - RECORDING_CAMERA_OVERLAY_MARGIN;
+    canvasSize.height - baseLayout.height - RECORDING_CAMERA_OVERLAY_MARGIN;
   const minLeft = RECORDING_CAMERA_OVERLAY_MARGIN;
   const minTop = RECORDING_CAMERA_OVERLAY_MARGIN;
   const normalizedX = clamp(position.x, 0, 1);
@@ -46,7 +46,7 @@ export function getRecordingCameraOverlayCanvasLayout({
 
   return {
     ...baseLayout,
-    centerX: Math.round(left + baseLayout.radius),
-    centerY: Math.round(top + baseLayout.radius),
+    centerX: Math.round(left + baseLayout.width / 2),
+    centerY: Math.round(top + baseLayout.height / 2),
   };
 }

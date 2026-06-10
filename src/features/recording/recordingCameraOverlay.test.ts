@@ -14,8 +14,9 @@ describe('recordingCameraOverlay', () => {
     ).toEqual({
       centerX: 1176,
       centerY: 616,
-      radius: 72,
-      diameter: 144,
+      width: 144,
+      height: 144,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });
@@ -29,8 +30,9 @@ describe('recordingCameraOverlay', () => {
     ).toEqual({
       centerX: 104,
       centerY: 104,
-      radius: 72,
-      diameter: 144,
+      width: 144,
+      height: 144,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });
@@ -44,8 +46,9 @@ describe('recordingCameraOverlay', () => {
     ).toEqual({
       centerX: 616,
       centerY: 104,
-      radius: 72,
-      diameter: 144,
+      width: 144,
+      height: 144,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });

@@ -6,8 +6,9 @@ describe('cameraAvatarLayout', () => {
     expect(getCameraAvatarLayout({ width: 1280, height: 720 })).toEqual({
       centerX: 104,
       centerY: 104,
-      radius: 72,
-      diameter: 144,
+      width: 144,
+      height: 144,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });
@@ -16,8 +17,9 @@ describe('cameraAvatarLayout', () => {
     expect(getCameraAvatarLayout({ width: 720, height: 1280 })).toEqual({
       centerX: 104,
       centerY: 104,
-      radius: 72,
-      diameter: 144,
+      width: 144,
+      height: 144,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });
@@ -26,16 +28,18 @@ describe('cameraAvatarLayout', () => {
     expect(getCameraAvatarLayout({ width: 1080, height: 1080 })).toEqual({
       centerX: 112,
       centerY: 112,
-      radius: 80,
-      diameter: 160,
+      width: 160,
+      height: 160,
+      borderRadius: 12,
       borderWidth: 6,
     });
 
     expect(getCameraAvatarLayout({ width: 1080, height: 1440 })).toEqual({
       centerX: 112,
       centerY: 112,
-      radius: 80,
-      diameter: 160,
+      width: 160,
+      height: 160,
+      borderRadius: 12,
       borderWidth: 6,
     });
   });
@@ -44,8 +48,9 @@ describe('cameraAvatarLayout', () => {
     expect(getCameraAvatarLayout({ width: 480, height: 270 })).toEqual({
       centerX: 88,
       centerY: 88,
-      radius: 64,
-      diameter: 128,
+      width: 128,
+      height: 128,
+      borderRadius: 12,
       borderWidth: 5,
     });
   });

@@ -152,24 +152,29 @@ function RecordingCanvas({
 
         context.save();
 
+        const bw = cameraLayout.borderWidth;
+        const outerRadius = cameraLayout.borderRadius + bw;
+
+        // White border background
         context.beginPath();
-        context.arc(
-          cameraLayout.centerX,
-          cameraLayout.centerY,
-          cameraLayout.radius + cameraLayout.borderWidth,
-          0,
-          Math.PI * 2,
+        context.roundRect(
+          cameraLayout.centerX - cameraLayout.width / 2 - bw,
+          cameraLayout.centerY - cameraLayout.height / 2 - bw,
+          cameraLayout.width + bw * 2,
+          cameraLayout.height + bw * 2,
+          outerRadius,
         );
         context.fillStyle = '#ffffff';
         context.fill();
 
+        // Clip to rounded rectangle for camera feed
         context.beginPath();
-        context.arc(
-          cameraLayout.centerX,
-          cameraLayout.centerY,
-          cameraLayout.radius,
-          0,
-          Math.PI * 2,
+        context.roundRect(
+          cameraLayout.centerX - cameraLayout.width / 2,
+          cameraLayout.centerY - cameraLayout.height / 2,
+          cameraLayout.width,
+          cameraLayout.height,
+          cameraLayout.borderRadius,
         );
         context.clip();
 
@@ -178,10 +183,10 @@ function RecordingCanvas({
         context.scale(-1, 1);
         context.drawImage(
           videoRef.current,
-          cameraLayout.centerX - cameraLayout.radius,
-          cameraLayout.centerY - cameraLayout.radius,
-          cameraLayout.diameter,
-          cameraLayout.diameter,
+          cameraLayout.centerX - cameraLayout.width / 2,
+          cameraLayout.centerY - cameraLayout.height / 2,
+          cameraLayout.width,
+          cameraLayout.height,
         );
         context.restore();
 

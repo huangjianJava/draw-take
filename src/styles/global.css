@@ -305,10 +305,10 @@ textarea:focus-visible {
 .recording-canvas,
 .recording-camera-source {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  left: -9999px;
+  width: 320px;
+  height: 240px;
   pointer-events: none;
-  opacity: 0;
 }
 
 /* ========== Settings Panel ========== */

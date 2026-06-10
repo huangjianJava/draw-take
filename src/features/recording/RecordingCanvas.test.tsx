@@ -14,14 +14,13 @@ describe('RecordingCanvas', () => {
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue({
-        arc: vi.fn(),
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
         drawImage: vi.fn(),
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect: vi.fn(),
         save: vi.fn(),
       } as unknown as CanvasRenderingContext2D);
 
@@ -65,14 +64,13 @@ describe('RecordingCanvas', () => {
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue({
-        arc: vi.fn(),
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
         drawImage: vi.fn(),
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect: vi.fn(),
         save: vi.fn(),
       } as unknown as CanvasRenderingContext2D);
 
@@ -115,14 +113,13 @@ describe('RecordingCanvas', () => {
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue({
-        arc: vi.fn(),
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
         drawImage,
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect: vi.fn(),
         save: vi.fn(),
       } as unknown as CanvasRenderingContext2D);
 
@@ -143,7 +140,7 @@ describe('RecordingCanvas', () => {
   });
 
   it('draws the camera avatar using the product-sized recording layout', () => {
-    const arc = vi.fn();
+    const roundRect = vi.fn();
     const drawImage = vi.fn();
     const translate = vi.fn();
     const scale = vi.fn();
@@ -159,14 +156,14 @@ describe('RecordingCanvas', () => {
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue({
-        arc,
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
+        clip: vi.fn(),
         drawImage,
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect,
         save: vi.fn(),
         scale,
         translate,
@@ -182,8 +179,10 @@ describe('RecordingCanvas', () => {
         />,
       );
 
-      expect(arc).toHaveBeenCalledWith(104, 104, 78, 0, Math.PI * 2);
-      expect(arc).toHaveBeenCalledWith(104, 104, 72, 0, Math.PI * 2);
+      // White border background (outer rounded rect)
+      expect(roundRect).toHaveBeenCalledWith(26, 26, 156, 156, 18);
+      // Inner clip rounded rect
+      expect(roundRect).toHaveBeenCalledWith(32, 32, 144, 144, 12);
       expect(translate).toHaveBeenCalledWith(208, 0);
       expect(scale).toHaveBeenCalledWith(-1, 1);
       expect(drawImage).toHaveBeenCalledWith(
@@ -218,14 +217,14 @@ describe('RecordingCanvas', () => {
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue({
-        arc: vi.fn(),
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
+        clip: vi.fn(),
         drawImage,
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect: vi.fn(),
         save: vi.fn(),
         scale,
         translate,
@@ -285,12 +284,12 @@ describe('RecordingCanvas', () => {
       .mockReturnValue({
         arc,
         beginPath: vi.fn(),
-        clip: vi.fn(),
         clearRect: vi.fn(),
         drawImage: vi.fn(),
         fill: vi.fn(),
         fillRect: vi.fn(),
         restore: vi.fn(),
+        roundRect: vi.fn(),
         save: vi.fn(),
       } as unknown as CanvasRenderingContext2D);
 
