@@ -13,19 +13,16 @@ interface UseRecordingFrameOptions {
   initialScale?: number;
   minScale?: number;
   maxScale?: number;
-  boundaryPadding?: number;
 }
 
 const DEFAULT_MIN_SCALE = 0.5;
 const DEFAULT_MAX_SCALE = 2.0;
-const DEFAULT_BOUNDARY_PADDING = 24;
 
 function calculateInitialScale(
   canvasSize: RecordingCanvasSize,
-  boundaryPadding: number,
 ): number {
-  const maxWidth = window.innerWidth - boundaryPadding * 2;
-  const maxHeight = window.innerHeight - boundaryPadding * 2;
+  const maxWidth = window.innerWidth;
+  const maxHeight = window.innerHeight;
   const scaleX = maxWidth / canvasSize.width;
   const scaleY = maxHeight / canvasSize.height;
   return Math.min(scaleX, scaleY, 1.0);
@@ -48,10 +45,9 @@ export function useRecordingFrame({
   initialScale,
   minScale = DEFAULT_MIN_SCALE,
   maxScale = DEFAULT_MAX_SCALE,
-  boundaryPadding = DEFAULT_BOUNDARY_PADDING,
 }: UseRecordingFrameOptions) {
   const computedInitialScale =
-    initialScale ?? calculateInitialScale(canvasSize, boundaryPadding);
+    initialScale ?? calculateInitialScale(canvasSize);
   const clampedInitialScale = Math.max(
     minScale,
     Math.min(maxScale, computedInitialScale),
@@ -71,20 +67,11 @@ export function useRecordingFrame({
   const startMouseRef = useRef({ x: 0, y: 0 });
 
   const clampPosition = useCallback(
-    (
-      position: { x: number; y: number },
-      scale: number,
-    ): { x: number; y: number } => {
-      const frameWidth = canvasSize.width * scale;
-      const frameHeight = canvasSize.height * scale;
-      const maxX = window.innerWidth - frameWidth - boundaryPadding;
-      const maxY = window.innerHeight - frameHeight - boundaryPadding;
-      return {
-        x: Math.max(boundaryPadding, Math.min(position.x, maxX)),
-        y: Math.max(boundaryPadding, Math.min(position.y, maxY)),
-      };
+    (position: { x: number; y: number }, scale: number): { x: number; y: number } => {
+      // 移除边界限制，允许框移动到任意位置
+      return position;
     },
-    [canvasSize, boundaryPadding],
+    [],
   );
 
   const handleFrameDragStart = useCallback((e: React.MouseEvent) => {
@@ -214,13 +201,13 @@ export function useRecordingFrame({
   const resetFrame = useCallback(() => {
     const scale = Math.max(
       minScale,
-      Math.min(maxScale, calculateInitialScale(canvasSize, boundaryPadding)),
+      Math.min(maxScale, calculateInitialScale(canvasSize)),
     );
     setFrameState({
       position: calculateInitialPosition(canvasSize, scale),
       scale,
     });
-  }, [canvasSize, minScale, maxScale, boundaryPadding]);
+  }, [canvasSize, minScale, maxScale]);
 
   return {
     frameState,

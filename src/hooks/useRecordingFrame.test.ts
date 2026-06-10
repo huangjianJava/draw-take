@@ -11,8 +11,9 @@ describe('useRecordingFrame', () => {
     );
 
     expect(result.current.frameState.scale).toBeGreaterThan(0);
-    expect(result.current.frameState.position.x).toBeGreaterThan(0);
-    expect(result.current.frameState.position.y).toBeGreaterThan(0);
+    // Position can be 0 or any value since boundary restrictions are removed
+    expect(typeof result.current.frameState.position.x).toBe('number');
+    expect(typeof result.current.frameState.position.y).toBe('number');
     expect(result.current.isDraggingFrame).toBe(false);
     expect(result.current.isResizingFrame).toBe(false);
   });
