@@ -29,9 +29,9 @@ describe('ExportDialog', () => {
       'blob:drawtake-video',
     );
     // 主下载按钮存在
-    expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
       'download',
-      'drawtake-recording.mp4',
+      'drawtake-recording.webm',
     );
     // 次级下载封面按钮存在
     expect(screen.getByRole('link', { name: '下载封面 PNG' })).toHaveAttribute(
@@ -72,6 +72,15 @@ describe('ExportDialog', () => {
     // 按钮变为已复制状态
     const button = screen.getByRole('button');
     expect(button).toHaveClass('export-action-copied');
+  });
+
+  it('uses MP4 copy and filename when the recording blob is MP4', () => {
+    render(<ExportDialog videoUrl="blob:drawtake-video" videoType="video/mp4" />);
+
+    expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
+      'download',
+      'drawtake-recording.mp4',
+    );
   });
 
   it('calls onClose when the close button is clicked', () => {

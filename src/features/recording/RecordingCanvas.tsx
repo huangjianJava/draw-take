@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { exportToCanvas } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import type { RecordingFrameState } from '../../hooks/useRecordingFrame';
 import { getCameraAvatarLayout } from './cameraAvatarLayout';
 import {
   getRecordingCameraOverlayCanvasLayout,
   type RecordingCameraOverlayPosition,
 } from './recordingCameraOverlay';
+import {
+  getContainDrawRect,
+  mapViewportFrameToCanvasCrop,
+} from './recordingFrameDrawing';
 
 type RecordingCanvasProps = {
   isRecording: boolean;
@@ -14,12 +19,20 @@ type RecordingCanvasProps = {
   cameraOverlayPosition?: RecordingCameraOverlayPosition;
   cursorHighlightEnabled?: boolean;
   canvasSize?: RecordingCanvasSize;
+  recordingFrameState?: RecordingFrameState;
   onCanvasReady: (canvas: HTMLCanvasElement | null) => void;
 };
 
 type CursorPosition = {
   x: number;
   y: number;
+};
+
+type ViewportRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 };
 
 type RecordingCanvasSize = {
@@ -32,24 +45,210 @@ const DEFAULT_CANVAS_SIZE: RecordingCanvasSize = {
   height: 720,
 };
 
-function drawWhiteboardCanvases(
-  context: CanvasRenderingContext2D,
-  targetCanvas: HTMLCanvasElement,
-) {
-  const sourceCanvases = Array.from(
+function getExcalidrawCanvases(targetCanvas: HTMLCanvasElement) {
+  return Array.from(
     document.querySelectorAll<HTMLCanvasElement>(
       '.excalidraw__canvas.static, .excalidraw__canvas.interactive',
     ),
   ).filter((sourceCanvas) => sourceCanvas !== targetCanvas);
+}
+
+function drawRecordingFrameCrop({
+  context,
+  targetCanvas,
+  recordingFrameState,
+}: {
+  context: CanvasRenderingContext2D;
+  targetCanvas: HTMLCanvasElement;
+  recordingFrameState: RecordingFrameState;
+}): boolean {
+  const whiteboard = document.querySelector<HTMLElement>('.whiteboard-canvas');
+  const sourceCanvases = getExcalidrawCanvases(targetCanvas);
+
+  if (!whiteboard || sourceCanvases.length === 0) {
+    return false;
+  }
+
+  const sourceViewportRect = whiteboard.getBoundingClientRect();
+  const frameRect = {
+    left: recordingFrameState.position.x,
+    top: recordingFrameState.position.y,
+    width: targetCanvas.width * recordingFrameState.scale,
+    height: targetCanvas.height * recordingFrameState.scale,
+  };
+
+  if (
+    sourceViewportRect.width === 0 ||
+    sourceViewportRect.height === 0 ||
+    frameRect.width <= 0 ||
+    frameRect.height <= 0
+  ) {
+    return false;
+  }
 
   sourceCanvases.forEach((sourceCanvas) => {
+    const cropRect = mapViewportFrameToCanvasCrop({
+      sourceCanvasWidth: sourceCanvas.width,
+      sourceCanvasHeight: sourceCanvas.height,
+      sourceViewportRect,
+      frameRect,
+    });
+
+    if (cropRect.sWidth <= 0 || cropRect.sHeight <= 0) {
+      return;
+    }
+
     context.drawImage(
       sourceCanvas,
+      cropRect.sx,
+      cropRect.sy,
+      cropRect.sWidth,
+      cropRect.sHeight,
       0,
       0,
       targetCanvas.width,
       targetCanvas.height,
     );
+  });
+
+  return true;
+}
+
+function drawContainCanvas(
+  context: CanvasRenderingContext2D,
+  sourceCanvas: HTMLCanvasElement,
+  targetCanvas: HTMLCanvasElement,
+) {
+  const drawRect = getContainDrawRect({
+    sourceWidth: sourceCanvas.width,
+    sourceHeight: sourceCanvas.height,
+    targetWidth: targetCanvas.width,
+    targetHeight: targetCanvas.height,
+  });
+
+  context.drawImage(
+    sourceCanvas,
+    drawRect.dx,
+    drawRect.dy,
+    drawRect.dWidth,
+    drawRect.dHeight,
+  );
+}
+
+function drawWhiteboardCanvases(
+  context: CanvasRenderingContext2D,
+  targetCanvas: HTMLCanvasElement,
+) {
+  const sourceCanvases = getExcalidrawCanvases(targetCanvas);
+
+  sourceCanvases.forEach((sourceCanvas) => {
+    drawContainCanvas(context, sourceCanvas, targetCanvas);
+  });
+}
+
+function getFrameViewportRect(
+  targetCanvas: HTMLCanvasElement,
+  recordingFrameState: RecordingFrameState,
+): ViewportRect {
+  return {
+    left: recordingFrameState.position.x,
+    top: recordingFrameState.position.y,
+    width: targetCanvas.width * recordingFrameState.scale,
+    height: targetCanvas.height * recordingFrameState.scale,
+  };
+}
+
+function getLineHeight(style: CSSStyleDeclaration, fontSize: number) {
+  const lineHeight = Number.parseFloat(style.lineHeight);
+
+  if (Number.isFinite(lineHeight)) {
+    return lineHeight;
+  }
+
+  return fontSize * 1.2;
+}
+
+function drawActiveTextEditors({
+  context,
+  targetCanvas,
+  recordingFrameState,
+}: {
+  context: CanvasRenderingContext2D;
+  targetCanvas: HTMLCanvasElement;
+  recordingFrameState?: RecordingFrameState;
+}) {
+  const whiteboard = document.querySelector<HTMLElement>('.whiteboard-canvas');
+
+  if (!whiteboard) {
+    return;
+  }
+
+  const whiteboardRect = whiteboard.getBoundingClientRect();
+  const sourceRect = recordingFrameState
+    ? getFrameViewportRect(targetCanvas, recordingFrameState)
+    : whiteboardRect;
+
+  if (sourceRect.width <= 0 || sourceRect.height <= 0) {
+    return;
+  }
+
+  const targetRect = recordingFrameState
+    ? { dx: 0, dy: 0, dWidth: targetCanvas.width, dHeight: targetCanvas.height }
+    : getContainDrawRect({
+        sourceWidth: whiteboardRect.width,
+        sourceHeight: whiteboardRect.height,
+        targetWidth: targetCanvas.width,
+        targetHeight: targetCanvas.height,
+      });
+
+  const scaleX = targetRect.dWidth / sourceRect.width;
+  const scaleY = targetRect.dHeight / sourceRect.height;
+  const editors = Array.from(
+    document.querySelectorAll<HTMLTextAreaElement>(
+      '.excalidraw-wysiwyg[data-type="wysiwyg"]',
+    ),
+  );
+
+  editors.forEach((editor) => {
+    if (!editor.value || editor.hidden || editor.style.display === 'none') {
+      return;
+    }
+
+    const editorRect = editor.getBoundingClientRect();
+
+    if (editorRect.width <= 0 || editorRect.height <= 0) {
+      return;
+    }
+
+    const style = window.getComputedStyle(editor);
+    const fontSize = Number.parseFloat(style.fontSize) || 16;
+    const lineHeight = getLineHeight(style, fontSize);
+    const x = targetRect.dx + (editorRect.left - sourceRect.left) * scaleX;
+    const y = targetRect.dy + (editorRect.top - sourceRect.top) * scaleY;
+
+    context.save();
+    context.translate(x, y);
+    context.scale(scaleX, scaleY);
+    context.globalAlpha = Number.parseFloat(style.opacity) || 1;
+    context.fillStyle = style.color || '#1e1e1e';
+    context.font =
+      style.font ||
+      `${style.fontStyle} ${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
+    context.textAlign = style.textAlign as CanvasTextAlign;
+    context.textBaseline = 'top';
+
+    const textAlignOffset =
+      style.textAlign === 'center'
+        ? editorRect.width / 2
+        : style.textAlign === 'right' || style.textAlign === 'end'
+          ? editorRect.width
+          : 0;
+
+    editor.value.split('\n').forEach((line, index) => {
+      context.fillText(line, textAlignOffset, index * lineHeight);
+    });
+
+    context.restore();
   });
 }
 
@@ -60,6 +259,7 @@ function RecordingCanvas({
   cameraOverlayPosition,
   cursorHighlightEnabled = true, // 默认启用光标高亮
   canvasSize = DEFAULT_CANVAS_SIZE,
+  recordingFrameState,
   onCanvasReady,
 }: RecordingCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -99,8 +299,6 @@ function RecordingCanvas({
       return undefined;
     }
 
-    let exportIntervalId: number;
-
     const exportWhiteboard = async () => {
       try {
         const elements = excalidrawAPI.getSceneElements();
@@ -124,7 +322,7 @@ function RecordingCanvas({
     exportWhiteboard();
 
     // 每100ms导出一次（足够频繁以捕捉快速绘制）
-    exportIntervalId = window.setInterval(exportWhiteboard, 100);
+    const exportIntervalId = window.setInterval(exportWhiteboard, 100);
 
     return () => {
       window.clearInterval(exportIntervalId);
@@ -187,20 +385,30 @@ function RecordingCanvas({
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
 
-      // 使用导出的白板 canvas 或从 DOM 查找（后备方案）
-      const whiteboardCanvas = whiteboardCanvasRef.current;
-      if (whiteboardCanvas) {
-        context.drawImage(
-          whiteboardCanvas,
-          0,
-          0,
-          canvas.width,
-          canvas.height,
-        );
-      } else {
-        // 后备方案：从 DOM 查找 canvas（如果 excalidrawAPI 不可用）
-        drawWhiteboardCanvases(context, canvas);
+      const drewRecordingFrame = recordingFrameState
+        ? drawRecordingFrameCrop({
+            context,
+            targetCanvas: canvas,
+            recordingFrameState,
+          })
+        : false;
+
+      if (!drewRecordingFrame) {
+        // 使用导出的白板 canvas 或从 DOM 查找（后备方案）
+        const whiteboardCanvas = whiteboardCanvasRef.current;
+        if (whiteboardCanvas) {
+          drawContainCanvas(context, whiteboardCanvas, canvas);
+        } else {
+          // 后备方案：从 DOM 查找 canvas（如果 excalidrawAPI 不可用）
+          drawWhiteboardCanvases(context, canvas);
+        }
       }
+
+      drawActiveTextEditors({
+        context,
+        targetCanvas: canvas,
+        recordingFrameState,
+      });
 
       const cursorPosition = cursorPositionRef.current;
 
@@ -293,6 +501,7 @@ function RecordingCanvas({
     cursorHighlightEnabled,
     canvasSize,
     cameraOverlayPosition,
+    recordingFrameState,
   ]);
 
   return (

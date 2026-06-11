@@ -17,8 +17,6 @@ describe('RecordingRangePreview', () => {
       <RecordingRangePreview
         canvasSize={{ width: 1280, height: 720 }}
         aspectRatioPreset={defaultPreset}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
       />,
     );
 
@@ -36,11 +34,7 @@ describe('RecordingRangePreview', () => {
 
   it('shows only dimensions when no preset is provided', () => {
     render(
-      <RecordingRangePreview
-        canvasSize={{ width: 1080, height: 1440 }}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
+      <RecordingRangePreview canvasSize={{ width: 1080, height: 1440 }} />,
     );
 
     expect(screen.getByText('1080 x 1440')).toBeInTheDocument();
@@ -58,8 +52,6 @@ describe('RecordingRangePreview', () => {
         cameraStream={stream}
         cameraPosition={{ x: 1, y: 1 }}
         onCameraPositionChange={vi.fn()}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
       />,
     );
 
@@ -83,8 +75,6 @@ describe('RecordingRangePreview', () => {
         cameraStream={stream}
         cameraPosition={{ x: 1, y: 1 }}
         onCameraPositionChange={onCameraPositionChange}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
       />,
     );
 

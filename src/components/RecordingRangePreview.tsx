@@ -23,8 +23,6 @@ type RecordingRangePreviewProps = {
   onCameraPositionChange?: (position: RecordingCameraOverlayPosition) => void;
   onFrameStateChange?: (state: RecordingFrameState) => void;
   isRecording?: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
 };
 
 const RECORDING_RANGE_CAMERA_SIZE = 144;
@@ -40,8 +38,6 @@ function RecordingRangePreview({
   onCameraPositionChange,
   onFrameStateChange,
   isRecording = false,
-  onCancel,
-  onConfirm,
 }: RecordingRangePreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -193,18 +189,23 @@ function RecordingRangePreview({
             top: frameState.position.y,
             width: frameWidth,
             height: frameHeight,
-            cursor: isRecording ? 'default' : isDraggingFrame ? 'grabbing' : 'grab',
+            cursor: isRecording
+              ? 'default'
+              : isDraggingFrame
+                ? 'grabbing'
+                : 'grab',
           } as CSSProperties
         }
         onMouseDown={handleFrameMouseDown}
       >
-        {!isRecording && corners.map((corner) => (
-          <span
-            key={corner}
-            className={`recording-range-corner recording-range-corner-${corner}`}
-            onMouseDown={(e) => handleCornerMouseDown(corner, e)}
-          />
-        ))}
+        {!isRecording &&
+          corners.map((corner) => (
+            <span
+              key={corner}
+              className={`recording-range-corner recording-range-corner-${corner}`}
+              onMouseDown={(e) => handleCornerMouseDown(corner, e)}
+            />
+          ))}
         {/* 规格标签 - 显示平台、比例、尺寸 */}
         <span className="recording-range-spec-label">{specLabel}</span>
         {cameraStream && cameraPosition ? (

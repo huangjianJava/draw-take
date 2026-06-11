@@ -1,4 +1,3 @@
-import { createVideoEncoder } from './VideoEncoder';
 import type { EncoderOptions } from './encoders/types';
 
 const PREFERRED_MIME_TYPES = [
@@ -61,92 +60,65 @@ export function createRecordingSession({
   canvas,
   microphoneStream,
   frameRate = 30,
-  encoderOptions,
+  encoderOptions: _encoderOptions,
 }: RecordingSessionOptions): RecordingSession {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('当前浏览器不支持录制，请使用 Chrome 或 Edge 桌面版。');
   }
 
-  // 状态追踪
-  let encoder: Awaited<ReturnType<typeof createVideoEncoder>> | null = null;
-  let useFallback = false;
-  let fallbackRecorder: MediaRecorder | null = null;
-  let fallbackMimeType = '';
+  void _encoderOptions;
+
+  let recorder: MediaRecorder | null = null;
+  let mimeType = '';
   let captureTracks: MediaStreamTrack[] = [];
   let recordingPromise: Promise<Blob> | null = null;
-  let frameIntervalId: number | null = null;
+  let hasStarted = false;
 
-  const initEncoder = async () => {
-    try {
-      encoder = await createVideoEncoder(encoderOptions);
-    } catch {
-      // Fallback to WebM
-      useFallback = true;
-      fallbackMimeType = getSupportedWebmMimeType();
-      const stream = canvas.captureStream(frameRate);
-      captureTracks = stream.getTracks();
-      microphoneStream?.getAudioTracks().forEach((track) => {
-        stream.addTrack(track);
-      });
-      fallbackRecorder = new MediaRecorder(
-        stream,
-        fallbackMimeType ? { mimeType: fallbackMimeType } : undefined,
-      );
-      recordingPromise = createBlobEventPromise(
-        fallbackRecorder,
-        fallbackMimeType,
-      );
-    }
+  const createBrowserRecorder = () => {
+    mimeType = getSupportedWebmMimeType();
+    const stream = canvas.captureStream(frameRate);
+    captureTracks = stream.getTracks();
+    microphoneStream?.getAudioTracks().forEach((track) => {
+      stream.addTrack(track);
+    });
+    recorder = new MediaRecorder(
+      stream,
+      mimeType ? { mimeType } : undefined,
+    );
+    recordingPromise = createBlobEventPromise(recorder, mimeType);
   };
 
   return {
     async start() {
-      await initEncoder();
-
-      if (useFallback && fallbackRecorder) {
-        fallbackRecorder.start(TIMESLICE_MS);
-      } else if (encoder) {
-        // 使用 requestAnimationFrame 定期抓取画面
-        const drawFrame = () => {
-          if (encoder) {
-            encoder.addFrame(canvas);
-          }
-          frameIntervalId = window.requestAnimationFrame(drawFrame);
-        };
-        drawFrame();
+      if (hasStarted) {
+        return;
       }
+
+      createBrowserRecorder();
+      recorder?.start(TIMESLICE_MS);
+      hasStarted = true;
     },
 
     async stop() {
-      // 停止帧捕获循环
-      if (frameIntervalId !== null) {
-        window.cancelAnimationFrame(frameIntervalId);
-        frameIntervalId = null;
+      if (!recorder || !recordingPromise) {
+        throw new Error('没有正在进行的录制。');
       }
 
-      if (useFallback && fallbackRecorder && recordingPromise) {
-        if (fallbackRecorder.state !== 'inactive') {
-          fallbackRecorder.stop();
-        }
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
 
-        const result = await recordingPromise;
-
-        // 清理资源
+      try {
+        return await recordingPromise;
+      } finally {
         captureTracks.forEach((track) => {
           track.stop();
         });
-
-        return result;
+        recorder = null;
+        recordingPromise = null;
+        captureTracks = [];
+        hasStarted = false;
       }
-
-      if (encoder) {
-        const blob = await encoder.finalize();
-        encoder.dispose();
-        encoder = null;
-        return blob;
-      }
-
-      throw new Error('没有可用的编码器');
     },
   };
 }

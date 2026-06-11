@@ -26,8 +26,6 @@ import {
   type RecordingSettings,
 } from './features/settings/recordingSettings';
 import WhiteboardCanvas from './features/whiteboard/WhiteboardCanvas';
-import { getFFmpegLoader } from './features/recording/ffmpeg/ffmpegLoader';
-import { getRecommendedEncoderType } from './features/recording/VideoEncoder';
 import './styles/global.css';
 
 function App() {
@@ -36,20 +34,21 @@ function App() {
   );
   const [recordingError, setRecordingError] = useState<string>();
   const [recordingPreviewUrl, setRecordingPreviewUrl] = useState<string>();
+  const [recordingPreviewType, setRecordingPreviewType] = useState<string>();
   const [isRecording, setIsRecording] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRangePreviewOpen, setIsRangePreviewOpen] = useState(false);
   const [shouldStartCountdown, setShouldStartCountdown] = useState(false);
   const [recordingCameraOverlayPosition, setRecordingCameraOverlayPosition] =
     useState<RecordingCameraOverlayPosition | undefined>();
-  // recordingFrameState 用于后续录制裁剪区域计算
-  const [, setRecordingFrameState] = useState<
+  const [recordingFrameState, setRecordingFrameState] = useState<
     RecordingFrameState | undefined
   >();
   const [recordingSettings, setRecordingSettings] = useState<RecordingSettings>(
     () => loadRecordingSettings(),
   );
-  const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
+  const [excalidrawAPI, setExcalidrawAPI] =
+    useState<ExcalidrawImperativeAPI | null>(null);
   const recordingCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const recordingSessionRef = useRef<ReturnType<
     typeof createRecordingSession
@@ -78,27 +77,12 @@ function App() {
     };
   }, [mediaSession]);
 
-  // 预加载 ffmpeg.wasm
-  useEffect(() => {
-    const loader = getFFmpegLoader();
-    if (!loader.isLoaded() && !loader.isLoading()) {
-      loader.load().catch(() => {
-        // 预加载失败不影响应用使用
-      });
-    }
-
-    // 获取推荐编码器类型（可用于 UI 提示）
-    getRecommendedEncoderType().then((type) => {
-      console.log('Using encoder:', type);
-    });
-  }, []);
-
   const updateRecordingSettings = useCallback((settings: RecordingSettings) => {
     setRecordingSettings(settings);
     saveRecordingSettings(settings);
   }, []);
 
-  const handleRecordingStart = useCallback(() => {
+  const handleRecordingStart = useCallback(async () => {
     setShouldStartCountdown(false);
 
     if (!recordingCanvasRef.current) {
@@ -117,20 +101,29 @@ function App() {
       });
 
       recordingSessionRef.current = session;
-      void session.start();
+
+      // 等待编码器初始化完成
+      await session.start();
+
       if (recordingPreviewUrlRef.current) {
         URL.revokeObjectURL(recordingPreviewUrlRef.current);
         recordingPreviewUrlRef.current = undefined;
       }
       setRecordingPreviewUrl(undefined);
+      setRecordingPreviewType(undefined);
       setRecordingError(undefined);
       setIsRecording(true);
     } catch (error) {
+      recordingSessionRef.current = null;
       setRecordingError(
         error instanceof Error ? error.message : '录制启动失败，请重试。',
       );
     }
-  }, [mediaSession?.audioStream]);
+  }, [
+    mediaSession?.audioStream,
+    recordingSettings.quality,
+    recordingSettings.resolution,
+  ]);
 
   const handleRecordingIntent = useCallback(() => {
     setShouldStartCountdown(false);
@@ -157,6 +150,7 @@ function App() {
       recordingPreviewUrlRef.current = undefined;
     }
     setRecordingPreviewUrl(undefined);
+    setRecordingPreviewType(undefined);
   }, []);
 
   const handleRecordingStop = useCallback(() => {
@@ -177,6 +171,7 @@ function App() {
         const previewUrl = URL.createObjectURL(blob);
         recordingPreviewUrlRef.current = previewUrl;
         setRecordingPreviewUrl(previewUrl);
+        setRecordingPreviewType(blob.type);
       })
       .catch((error) => {
         setRecordingError(
@@ -230,7 +225,7 @@ function App() {
           });
       }
     },
-    [mediaSession?.camera.status, updateRecordingSettings],
+    [mediaSession, updateRecordingSettings],
   );
 
   return (
@@ -247,6 +242,7 @@ function App() {
         cameraOverlayPosition={recordingCameraOverlayPosition}
         cursorHighlightEnabled={recordingSettings.cursorHighlightEnabled}
         canvasSize={recordingCanvasSize}
+        recordingFrameState={recordingFrameState}
         onCanvasReady={handleRecordingCanvasReady}
       />
       <RecordingDock
@@ -271,7 +267,7 @@ function App() {
           onSessionChange={setMediaSession}
         />
       ) : null}
-      {(isRangePreviewOpen || isRecording) ? (
+      {isRangePreviewOpen || isRecording ? (
         <RecordingRangePreview
           canvasSize={recordingCanvasSize}
           aspectRatioPreset={ASPECT_RATIO_PRESETS.find(
@@ -287,13 +283,12 @@ function App() {
           onCameraPositionChange={setRecordingCameraOverlayPosition}
           onFrameStateChange={setRecordingFrameState}
           isRecording={isRecording}
-          onCancel={handleCancelRangePreview}
-          onConfirm={handleConfirmRangePreview}
         />
       ) : null}
       {recordingPreviewUrl ? (
         <ExportDialog
           videoUrl={recordingPreviewUrl}
+          videoType={recordingPreviewType}
           onClose={handleDismissPreview}
         />
       ) : null}

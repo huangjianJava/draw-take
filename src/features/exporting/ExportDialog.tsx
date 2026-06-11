@@ -9,14 +9,30 @@ import {
 
 type ExportDialogProps = {
   videoUrl: string;
+  videoType?: string;
   onClose?: () => void;
 };
 
-function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
+function getRecordingDownloadFormat(videoType?: string) {
+  if (videoType?.includes('mp4')) {
+    return {
+      label: 'MP4',
+      filename: 'drawtake-recording.mp4',
+    };
+  }
+
+  return {
+    label: 'WebM',
+    filename: 'drawtake-recording.webm',
+  };
+}
+
+function ExportDialog({ videoUrl, videoType, onClose }: ExportDialogProps) {
   const [title, setTitle] = useState(getDefaultPublishTitle);
   const [summary, setSummary] = useState(getDefaultPublishSummary);
   const [copied, setCopied] = useState(false);
   const coverPngUrl = useMemo(() => createCoverPng(title), [title]);
+  const downloadFormat = getRecordingDownloadFormat(videoType);
 
   useEffect(() => {
     if (!onClose) {
@@ -108,15 +124,15 @@ function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
               </label>
             </div>
 
-            {/* 主操作：下载 MP4 */}
+            {/* 主操作：下载录制文件 */}
             <div className="export-primary-actions">
               <a
                 className="export-action export-action-primary"
                 href={videoUrl}
-                download="drawtake-recording.mp4"
+                download={downloadFormat.filename}
               >
                 <Download size={16} aria-hidden="true" />
-                下载 MP4
+                下载 {downloadFormat.label}
               </a>
             </div>
 

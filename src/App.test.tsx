@@ -269,6 +269,10 @@ describe('App', () => {
       expect(session.start).toHaveBeenCalledTimes(1);
 
       await act(async () => {
+        await Promise.resolve();
+      });
+
+      await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: '停止录制' }));
         await Promise.resolve();
       });
@@ -277,13 +281,13 @@ describe('App', () => {
         'src',
         'blob:drawtake-preview',
       );
-      expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
         'href',
         'blob:drawtake-preview',
       );
-      expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
         'download',
-        'drawtake-recording.mp4',
+        'drawtake-recording.webm',
       );
 
       fireEvent.click(screen.getByRole('button', { name: '关闭' }));
@@ -300,6 +304,55 @@ describe('App', () => {
       cancelAnimationFrameSpy.mockRestore();
       getContextSpy.mockRestore();
       toDataUrlSpy.mockRestore();
+    }
+  });
+
+  it('does not expose the stop action until the recording session has started', async () => {
+    vi.useFakeTimers();
+    let resolveSessionStart: (() => void) | undefined;
+    const start = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSessionStart = resolve;
+        }),
+    );
+    const stop = vi
+      .fn()
+      .mockResolvedValue(new Blob(['webm'], { type: 'video/webm' }));
+
+    vi.mocked(createRecordingSession).mockReturnValueOnce({
+      start,
+      stop,
+    });
+
+    try {
+      render(<App />);
+
+      fireEvent.click(screen.getByRole('button', { name: '录制' }));
+      fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '正在准备录制...',
+      );
+      expect(
+        screen.queryByRole('button', { name: '停止录制' }),
+      ).not.toBeInTheDocument();
+
+      await act(async () => {
+        resolveSessionStart?.();
+        await Promise.resolve();
+      });
+
+      expect(
+        screen.getByRole('button', { name: '停止录制' }),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
     }
   });
 
@@ -347,6 +400,10 @@ describe('App', () => {
       });
 
       await act(async () => {
+        await Promise.resolve();
+      });
+
+      await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: '停止录制' }));
         await Promise.resolve();
       });
@@ -355,7 +412,7 @@ describe('App', () => {
         '录制结果为空，请重新录制。',
       );
       expect(
-        screen.queryByRole('link', { name: '下载 MP4' }),
+        screen.queryByRole('link', { name: '下载 WebM' }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
     } finally {

@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { MediaSessionState } from '../features/media/mediaService';
 import { useDraggable } from '../hooks/useDraggable';
 
-type RecordingMode = 'idle' | 'countdown' | 'recording' | 'generating';
+type RecordingMode =
+  | 'idle'
+  | 'countdown'
+  | 'starting'
+  | 'recording'
+  | 'generating';
 
 type RecordingDockProps = {
   mediaSession?: MediaSessionState | null;
@@ -14,7 +19,7 @@ type RecordingDockProps = {
   onRecordingIntent?: () => void;
   onRecordingConfirm?: () => void;
   onCancelRangePreview?: () => void;
-  onRecordingStart?: () => void;
+  onRecordingStart?: () => void | Promise<void>;
   onRecordingStop?: () => void;
   onRetry?: () => void;
   onOpenSettings?: () => void;
@@ -57,11 +62,38 @@ function RecordingDock({
   const hasNotifiedRecordingStartRef = useRef(false);
   const previousShouldStartCountdownRef = useRef(false);
 
+  // 临时修复：清除可能错误保存的位置
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const savedPosition = window.localStorage?.getItem('recordingDockPosition');
+    if (savedPosition) {
+      try {
+        const parsed = JSON.parse(savedPosition);
+        // 如果位置超出屏幕范围，清除保存的位置
+        if (
+          parsed.x < 0 ||
+          parsed.x > window.innerWidth - 100 ||
+          parsed.y < 0 ||
+          parsed.y > window.innerHeight - 50
+        ) {
+          window.localStorage.removeItem('recordingDockPosition');
+          // 强制重新渲染以应用新的初始位置（仅在非测试环境）
+          if (process.env.NODE_ENV !== 'test') {
+            window.location.reload();
+          }
+        }
+      } catch {
+        window.localStorage.removeItem('recordingDockPosition');
+      }
+    }
+  }, []);
+
   // 使用拖拽Hook，初始位置为右侧中央偏下
   const draggable = useDraggable({
     initialPosition: {
-      x: window.innerWidth - 260,
-      y: window.innerHeight - 80,
+      x: Math.max(window.innerWidth - 260, 20), // 确保不超出左边界
+      y: Math.max(window.innerHeight - 80, 20), // 确保不超出上边界
     },
     storageKey: 'recordingDockPosition',
     boundaryPadding: 20,
@@ -107,7 +139,7 @@ function RecordingDock({
         if (current <= 1) {
           window.clearInterval(intervalId);
           setElapsedSeconds(0);
-          setMode('recording');
+          setMode('starting');
           return 1;
         }
 
@@ -122,7 +154,7 @@ function RecordingDock({
 
   useEffect(() => {
     if (
-      mode !== 'recording' ||
+      mode !== 'starting' ||
       recordingError ||
       hasNotifiedRecordingStartRef.current
     ) {
@@ -130,7 +162,38 @@ function RecordingDock({
     }
 
     hasNotifiedRecordingStartRef.current = true;
-    onRecordingStart?.();
+    let isCancelled = false;
+
+    try {
+      const startResult = onRecordingStart?.();
+
+      if (!startResult || typeof startResult.then !== 'function') {
+        setMode('recording');
+        return;
+      }
+
+      void startResult
+        .then(() => {
+          if (!isCancelled) {
+            setMode('recording');
+          }
+        })
+        .catch(() => {
+          if (!isCancelled) {
+            setMode('idle');
+            hasNotifiedRecordingStartRef.current = false;
+          }
+        });
+    } catch {
+      if (!isCancelled) {
+        setMode('idle');
+        hasNotifiedRecordingStartRef.current = false;
+      }
+    }
+
+    return () => {
+      isCancelled = true;
+    };
   }, [mode, onRecordingStart, recordingError]);
 
   useEffect(() => {
@@ -248,6 +311,26 @@ function RecordingDock({
         >
           停止
         </button>
+      </section>
+    );
+  }
+
+  if (mode === 'starting') {
+    return (
+      <section
+        className="recording-dock recording-dock-generating"
+        aria-label="DrawTake 录制控件"
+        style={{
+          position: 'absolute',
+          left: draggable.position.x,
+          top: draggable.position.y,
+          cursor: draggable.isDragging ? 'grabbing' : 'grab',
+        }}
+        {...draggable.handlers}
+      >
+        <span className="recording-status-text" role="status">
+          正在准备录制...
+        </span>
       </section>
     );
   }

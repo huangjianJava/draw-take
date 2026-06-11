@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createVideoEncoder } from './VideoEncoder';
 import { createRecordingSession } from './recordingSession';
 
 // Mock the VideoEncoder module
@@ -90,6 +91,35 @@ describe('createRecordingSession', () => {
       expect(blob.size).toBeGreaterThan(0);
       expect(stopCanvasTrack).toHaveBeenCalledTimes(1);
       expect(stopMicrophoneTrack).not.toHaveBeenCalled();
+    } finally {
+      globalThis.MediaRecorder = originalMediaRecorder;
+    }
+  });
+
+  it('starts browser recording without waiting for the advanced encoder path', async () => {
+    vi.mocked(createVideoEncoder).mockReturnValueOnce(
+      new Promise(() => {}) as ReturnType<typeof createVideoEncoder>,
+    );
+    const originalMediaRecorder = globalThis.MediaRecorder;
+    globalThis.MediaRecorder =
+      FakeMediaRecorder as unknown as typeof MediaRecorder;
+    FakeMediaRecorder.created = [];
+
+    const canvas = {
+      captureStream: vi.fn(() => ({
+        getTracks: vi.fn(() => [{ kind: 'video', stop: vi.fn() }]),
+        addTrack: vi.fn(),
+      })),
+    } as unknown as HTMLCanvasElement;
+
+    try {
+      const session = createRecordingSession({ canvas });
+
+      await session.start();
+
+      expect(FakeMediaRecorder.created[0].state).toBe('recording');
+      expect(FakeMediaRecorder.created[0].startTimeslice).toBe(1000);
+      expect(createVideoEncoder).not.toHaveBeenCalled();
     } finally {
       globalThis.MediaRecorder = originalMediaRecorder;
     }

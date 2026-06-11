@@ -18,9 +18,7 @@ interface UseRecordingFrameOptions {
 const DEFAULT_MIN_SCALE = 0.5;
 const DEFAULT_MAX_SCALE = 2.0;
 
-function calculateInitialScale(
-  canvasSize: RecordingCanvasSize,
-): number {
+function calculateInitialScale(canvasSize: RecordingCanvasSize): number {
   const maxWidth = window.innerWidth;
   const maxHeight = window.innerHeight;
   const scaleX = maxWidth / canvasSize.width;
@@ -67,10 +65,7 @@ export function useRecordingFrame({
   const startMouseRef = useRef({ x: 0, y: 0 });
 
   const clampPosition = useCallback(
-    (
-      position: { x: number; y: number },
-      _scale: number, // 未使用，保留参数以便未来恢复边界限制
-    ): { x: number; y: number } => {
+    (position: { x: number; y: number }): { x: number; y: number } => {
       // 边界限制已禁用，允许框移动到任意位置
       // 如需恢复边界限制，在此添加计算逻辑
       return position;
@@ -113,7 +108,7 @@ export function useRecordingFrame({
       };
       setFrameState((prev) => ({
         ...prev,
-        position: clampPosition(newPosition, prev.scale),
+        position: clampPosition(newPosition),
       }));
     };
 
@@ -174,7 +169,7 @@ export function useRecordingFrame({
       }
 
       setFrameState({
-        position: clampPosition({ x: newX, y: newY }, newScale),
+        position: clampPosition({ x: newX, y: newY }),
         scale: newScale,
       });
     };

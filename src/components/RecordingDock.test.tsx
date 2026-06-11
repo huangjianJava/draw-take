@@ -224,6 +224,40 @@ describe('RecordingDock', () => {
     expect(onRecordingStop).toHaveBeenCalledTimes(1);
   });
 
+  it('waits for the recording session to be ready before showing the stop button', async () => {
+    vi.useFakeTimers();
+    let resolveRecordingStart: (() => void) | undefined;
+    const onRecordingStart = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRecordingStart = resolve;
+        }),
+    );
+
+    render(<RecordingDock onRecordingStart={onRecordingStart} />);
+
+    fireEvent.click(screen.getByRole('button', { name: '录制' }));
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(onRecordingStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent('正在准备录制...');
+    expect(
+      screen.queryByRole('button', { name: '停止录制' }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveRecordingStart?.();
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.getByRole('button', { name: '停止录制' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows a lightweight failure state with a retry entry', () => {
     const onRetry = vi.fn();
 
