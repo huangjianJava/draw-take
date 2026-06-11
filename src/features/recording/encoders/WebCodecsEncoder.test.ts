@@ -22,7 +22,7 @@ const mockAudioEncoder = {
 
 vi.stubGlobal('VideoEncoder', vi.fn(() => mockVideoEncoder));
 vi.stubGlobal('AudioEncoder', vi.fn(() => mockAudioEncoder));
-vi.stubGlobal('VideoFrame', vi.fn((_canvas: HTMLCanvasElement) => ({
+vi.stubGlobal('VideoFrame', vi.fn(() => ({
   close: vi.fn(),
 })));
 vi.stubGlobal('AudioData', vi.fn());

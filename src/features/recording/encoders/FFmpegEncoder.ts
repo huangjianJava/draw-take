@@ -25,12 +25,13 @@ export class FFmpegEncoder implements VideoEncoderInterface {
     this.frameCount = 0;
   }
 
-  addFrame(_canvas: HTMLCanvasElement): void {
+  addFrame(canvas: HTMLCanvasElement): void {
     if (!this.initialized) {
       throw new Error('Encoder not initialized');
     }
 
-    // 帧计数
+    // 帧计数（canvas 将在完整实现中使用）
+    void canvas;
     this.frameCount++;
 
     // 实际编码将在 finalize 中通过 ffmpeg 命令执行

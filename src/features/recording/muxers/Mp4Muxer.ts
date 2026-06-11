@@ -35,8 +35,8 @@ export class Mp4Muxer {
       throw new Error('Mp4Muxer not initialized');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const track = this.mp4boxfile.addTrack({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type: config.codec as any, // Video codec fourcc
       width: config.width,
       height: config.height,
@@ -53,8 +53,8 @@ export class Mp4Muxer {
       throw new Error('Mp4Muxer not initialized');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const track = this.mp4boxfile.addTrack({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       type: config.codec as any, // Audio codec fourcc
       samplerate: config.samplerate,
       channel_count: config.channelCount,
