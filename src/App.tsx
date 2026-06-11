@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RecordingFrameState } from './hooks/useRecordingFrame';
+import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import CameraBubble from './components/CameraBubble';
 import RecordingDock from './components/RecordingDock';
 import RecordingRangePreview from './components/RecordingRangePreview';
@@ -19,6 +20,7 @@ import {
 import {
   ASPECT_RATIO_PRESETS,
   getRecordingCanvasSize,
+  getEncoderOptions,
   loadRecordingSettings,
   saveRecordingSettings,
   type RecordingSettings,
@@ -45,6 +47,7 @@ function App() {
   const [recordingSettings, setRecordingSettings] = useState<RecordingSettings>(
     () => loadRecordingSettings(),
   );
+  const [excalidrawAPI, setExcalidrawAPI] = useState<ExcalidrawImperativeAPI | null>(null);
   const recordingCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const recordingSessionRef = useRef<ReturnType<
     typeof createRecordingSession
@@ -90,10 +93,14 @@ function App() {
       const session = createRecordingSession({
         canvas: recordingCanvasRef.current,
         microphoneStream: mediaSession?.audioStream,
+        encoderOptions: getEncoderOptions(
+          recordingSettings.resolution,
+          recordingSettings.quality,
+        ),
       });
 
       recordingSessionRef.current = session;
-      session.start();
+      void session.start();
       if (recordingPreviewUrlRef.current) {
         URL.revokeObjectURL(recordingPreviewUrlRef.current);
         recordingPreviewUrlRef.current = undefined;
@@ -211,9 +218,10 @@ function App() {
 
   return (
     <main className="app-shell" aria-label="DrawTake MVP">
-      <WhiteboardCanvas />
+      <WhiteboardCanvas onExcalidrawAPIReady={setExcalidrawAPI} />
       <RecordingCanvas
         isRecording={isRecording}
+        excalidrawAPI={excalidrawAPI}
         cameraStream={
           recordingSettings.cameraEnabled
             ? mediaSession?.cameraStream
@@ -229,7 +237,10 @@ function App() {
         isPreviewReady={Boolean(recordingPreviewUrl)}
         recordingError={recordingError}
         shouldStartCountdown={shouldStartCountdown}
+        isRangePreviewOpen={isRangePreviewOpen}
         onRecordingIntent={handleRecordingIntent}
+        onRecordingConfirm={handleConfirmRangePreview}
+        onCancelRangePreview={handleCancelRangePreview}
         onRecordingStart={handleRecordingStart}
         onRecordingStop={handleRecordingStop}
         onRetry={() => {
