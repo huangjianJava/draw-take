@@ -26,6 +26,8 @@ import {
   type RecordingSettings,
 } from './features/settings/recordingSettings';
 import WhiteboardCanvas from './features/whiteboard/WhiteboardCanvas';
+import { getFFmpegLoader } from './features/recording/ffmpeg/ffmpegLoader';
+import { getRecommendedEncoderType } from './features/recording/VideoEncoder';
 import './styles/global.css';
 
 function App() {
@@ -75,6 +77,21 @@ function App() {
       }
     };
   }, [mediaSession]);
+
+  // 预加载 ffmpeg.wasm
+  useEffect(() => {
+    const loader = getFFmpegLoader();
+    if (!loader.isLoaded() && !loader.isLoading()) {
+      loader.load().catch(() => {
+        // 预加载失败不影响应用使用
+      });
+    }
+
+    // 获取推荐编码器类型（可用于 UI 提示）
+    getRecommendedEncoderType().then((type) => {
+      console.log('Using encoder:', type);
+    });
+  }, []);
 
   const updateRecordingSettings = useCallback((settings: RecordingSettings) => {
     setRecordingSettings(settings);
