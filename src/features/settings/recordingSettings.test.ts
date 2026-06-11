@@ -5,6 +5,13 @@ import {
   getRecordingCanvasSize,
   loadRecordingSettings,
   saveRecordingSettings,
+  RESOLUTION_LEVELS,
+  QUALITY_LEVELS,
+  RESOLUTION_MAP,
+  BITRATE_MAP,
+  getEncoderOptions,
+  type ResolutionLevel,
+  type QualityLevel,
 } from './recordingSettings';
 
 describe('recordingSettings', () => {
@@ -80,5 +87,50 @@ describe('recordingSettings', () => {
         aspectRatioPresetId: 'douyin-9-16',
       }),
     );
+  });
+
+  describe('resolution and quality types', () => {
+    it('should have valid resolution levels', () => {
+      expect(RESOLUTION_LEVELS).toContain('1080p');
+      expect(RESOLUTION_LEVELS).toContain('720p');
+      expect(RESOLUTION_LEVELS).toContain('480p');
+    });
+
+    it('should have valid quality levels', () => {
+      expect(QUALITY_LEVELS).toContain('high');
+      expect(QUALITY_LEVELS).toContain('balanced');
+      expect(QUALITY_LEVELS).toContain('low');
+    });
+  });
+
+  describe('RESOLUTION_MAP', () => {
+    it('should map 1080p to correct dimensions', () => {
+      expect(RESOLUTION_MAP['1080p']).toEqual({ width: 1920, height: 1080 });
+    });
+
+    it('should map 720p to correct dimensions', () => {
+      expect(RESOLUTION_MAP['720p']).toEqual({ width: 1280, height: 720 });
+    });
+  });
+
+  describe('BITRATE_MAP', () => {
+    it('should return correct bitrate for 1080p balanced', () => {
+      expect(BITRATE_MAP['1080p'].balanced).toBe(5_000_000);
+    });
+
+    it('should return correct bitrate for 720p high', () => {
+      expect(BITRATE_MAP['720p'].high).toBe(6_000_000);
+    });
+  });
+
+  describe('getEncoderOptions', () => {
+    it('should return encoder options for resolution and quality', () => {
+      const options = getEncoderOptions('1080p', 'balanced');
+      expect(options.width).toBe(1920);
+      expect(options.height).toBe(1080);
+      expect(options.videoBitrate).toBe(5_000_000);
+      expect(options.frameRate).toBe(30);
+      expect(options.audioBitrate).toBe(128_000);
+    });
   });
 });

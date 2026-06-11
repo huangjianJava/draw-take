@@ -14,17 +14,30 @@ export type AspectRatioPreset = {
   height: number;
 };
 
+export type ResolutionLevel = '1080p' | '720p' | '480p';
+export type QualityLevel = 'high' | 'balanced' | 'low';
+
 export type RecordingSettings = {
   aspectRatioPresetId: AspectRatioPresetId;
   customWidth: number;
   customHeight: number;
   cameraEnabled: boolean;
   cursorHighlightEnabled: boolean;
+  resolution: ResolutionLevel;
+  quality: QualityLevel;
 };
 
 export type RecordingCanvasSize = {
   width: number;
   height: number;
+};
+
+export type EncoderOptions = {
+  width: number;
+  height: number;
+  frameRate: number;
+  videoBitrate: number;
+  audioBitrate: number;
 };
 
 export const RECORDING_SETTINGS_STORAGE_KEY = 'drawtake.recordingSettings';
@@ -74,16 +87,41 @@ export const ASPECT_RATIO_PRESETS: AspectRatioPreset[] = [
   },
 ];
 
+export const RESOLUTION_LEVELS: ResolutionLevel[] = ['1080p', '720p', '480p'];
+export const QUALITY_LEVELS: QualityLevel[] = ['high', 'balanced', 'low'];
+
+export const RESOLUTION_MAP: Record<ResolutionLevel, { width: number; height: number }> = {
+  '1080p': { width: 1920, height: 1080 },
+  '720p': { width: 1280, height: 720 },
+  '480p': { width: 854, height: 480 },
+};
+
+export const BITRATE_MAP: Record<ResolutionLevel, Record<QualityLevel, number>> = {
+  '1080p': { high: 12_000_000, balanced: 5_000_000, low: 2_500_000 },
+  '720p': { high: 6_000_000, balanced: 3_000_000, low: 1_500_000 },
+  '480p': { high: 3_000_000, balanced: 1_500_000, low: 750_000 },
+};
+
 export const DEFAULT_RECORDING_SETTINGS: RecordingSettings = {
   aspectRatioPresetId: 'youtube-16-9',
   customWidth: 1280,
   customHeight: 720,
   cameraEnabled: false,
   cursorHighlightEnabled: true,
+  resolution: '1080p',
+  quality: 'balanced',
 };
 
 function isAspectRatioPresetId(value: unknown): value is AspectRatioPresetId {
   return ASPECT_RATIO_PRESETS.some((preset) => preset.id === value);
+}
+
+function isResolutionLevel(value: unknown): value is ResolutionLevel {
+  return RESOLUTION_LEVELS.includes(value as ResolutionLevel);
+}
+
+function isQualityLevel(value: unknown): value is QualityLevel {
+  return QUALITY_LEVELS.includes(value as QualityLevel);
 }
 
 function getBrowserStorage(): Storage | undefined {
@@ -115,6 +153,22 @@ export function getRecordingCanvasSize(
   };
 }
 
+export function getEncoderOptions(
+  resolution: ResolutionLevel,
+  quality: QualityLevel,
+): EncoderOptions {
+  const dims = RESOLUTION_MAP[resolution];
+  const bitrate = BITRATE_MAP[resolution][quality];
+
+  return {
+    width: dims.width,
+    height: dims.height,
+    frameRate: 30,
+    videoBitrate: bitrate,
+    audioBitrate: 128_000,
+  };
+}
+
 export function loadRecordingSettings(
   storage: Storage | undefined = getBrowserStorage(),
 ): RecordingSettings {
@@ -137,6 +191,12 @@ export function loadRecordingSettings(
       aspectRatioPresetId: isAspectRatioPresetId(parsed.aspectRatioPresetId)
         ? parsed.aspectRatioPresetId
         : DEFAULT_RECORDING_SETTINGS.aspectRatioPresetId,
+      resolution: isResolutionLevel(parsed.resolution)
+        ? parsed.resolution
+        : DEFAULT_RECORDING_SETTINGS.resolution,
+      quality: isQualityLevel(parsed.quality)
+        ? parsed.quality
+        : DEFAULT_RECORDING_SETTINGS.quality,
     };
   } catch {
     return DEFAULT_RECORDING_SETTINGS;
