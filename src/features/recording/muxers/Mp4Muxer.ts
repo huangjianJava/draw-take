@@ -1,4 +1,4 @@
-import { createFile, type ISOFile, type ArrayBufferLike } from 'mp4box';
+import { createFile } from 'mp4box';
 import type { EncoderOptions } from '../encoders/types';
 
 type VideoTrackConfig = {
@@ -14,7 +14,8 @@ type AudioTrackConfig = {
 };
 
 export class Mp4Muxer {
-  private mp4boxfile: ISOFile | null = null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private mp4boxfile: any = null;
   private options: EncoderOptions | null = null;
   private videoTrackId: number | null = null;
   private audioTrackId: number | null = null;
@@ -36,8 +37,7 @@ export class Mp4Muxer {
     }
 
     const track = this.mp4boxfile.addTrack({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      type: config.codec as any, // Video codec fourcc
+      type: config.codec,
       width: config.width,
       height: config.height,
       timescale: this.options!.frameRate,
@@ -54,8 +54,7 @@ export class Mp4Muxer {
     }
 
     const track = this.mp4boxfile.addTrack({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      type: config.codec as any, // Audio codec fourcc
+      type: config.codec,
       samplerate: config.samplerate,
       channel_count: config.channelCount,
       timescale: config.samplerate,
@@ -79,8 +78,9 @@ export class Mp4Muxer {
     const arrayBuffer = data.buffer.slice(
       data.byteOffset,
       data.byteOffset + data.byteLength
-    ) as ArrayBufferLike;
+    );
 
+    // 设置 fileStart 属性
     (arrayBuffer as ArrayBuffer & { fileStart: number }).fileStart = 0;
 
     this.mp4boxfile.addSample(trackId, arrayBuffer, {
@@ -98,10 +98,12 @@ export class Mp4Muxer {
 
     const buffers: Uint8Array[] = [];
 
+    // 设置 onData 回调
     this.mp4boxfile.onData = (buffer: ArrayBuffer) => {
       buffers.push(new Uint8Array(buffer));
     };
 
+    // 停止并获取数据
     this.mp4boxfile.stop();
 
     const totalLength = buffers.reduce((sum, buf) => sum + buf.length, 0);
