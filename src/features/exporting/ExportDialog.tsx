@@ -81,9 +81,6 @@ function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
               controls
               aria-label="录制视频预览"
             />
-            <p className="export-playback-note">
-              WebM 若无法在 QuickTime 打开，可用浏览器、VLC 或 IINA 播放。
-            </p>
           </div>
 
           <div className="export-info-column">
@@ -111,15 +108,15 @@ function ExportDialog({ videoUrl, onClose }: ExportDialogProps) {
               </label>
             </div>
 
-            {/* 主操作：下载 WebM */}
+            {/* 主操作：下载 MP4 */}
             <div className="export-primary-actions">
               <a
                 className="export-action export-action-primary"
                 href={videoUrl}
-                download="drawtake-recording.webm"
+                download="drawtake-recording.mp4"
               >
                 <Download size={16} aria-hidden="true" />
-                下载 WebM
+                下载 MP4
               </a>
             </div>
 
