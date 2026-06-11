@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRecordingSession } from './recordingSession';
 
+// Mock the VideoEncoder module
+vi.mock('./VideoEncoder', () => ({
+  createVideoEncoder: vi.fn().mockRejectedValue(new Error('Encoder not available in test')),
+}));
+
 class FakeMediaRecorder extends EventTarget {
   static created: FakeMediaRecorder[] = [];
 
@@ -71,7 +76,7 @@ describe('createRecordingSession', () => {
         microphoneStream,
       });
 
-      session.start();
+      await session.start();
       const blob = await session.stop();
 
       expect(canvas.captureStream).toHaveBeenCalledWith(30);
@@ -130,7 +135,7 @@ describe('createRecordingSession', () => {
     try {
       const session = createRecordingSession({ canvas });
 
-      session.start();
+      await session.start();
 
       await expect(session.stop()).rejects.toThrow(
         '录制结果为空，请重新录制。',

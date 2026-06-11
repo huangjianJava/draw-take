@@ -29,12 +29,9 @@ describe('ExportDialog', () => {
       'blob:drawtake-video',
     );
     // 主下载按钮存在
-    expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
       'download',
-      'drawtake-recording.webm',
-    );
-    expect(screen.getByText(/QuickTime/)).toHaveTextContent(
-      'WebM 若无法在 QuickTime 打开，可用浏览器、VLC 或 IINA 播放。',
+      'drawtake-recording.mp4',
     );
     // 次级下载封面按钮存在
     expect(screen.getByRole('link', { name: '下载封面 PNG' })).toHaveAttribute(

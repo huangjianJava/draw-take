@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { requestMediaSession } from './features/media/mediaService';
@@ -37,6 +37,20 @@ vi.mock('./features/recording/recordingSession', () => ({
   })),
 }));
 
+vi.mock('./features/recording/ffmpeg/ffmpegLoader', () => ({
+  getFFmpegLoader: vi.fn(() => ({
+    load: vi.fn().mockResolvedValue({ success: true }),
+    isLoading: vi.fn(() => false),
+    isLoaded: vi.fn(() => false),
+    getFFmpeg: vi.fn(() => null),
+  })),
+}));
+
+vi.mock('./features/recording/VideoEncoder', () => ({
+  createVideoEncoder: vi.fn(),
+  getRecommendedEncoderType: vi.fn().mockResolvedValue('ffmpeg'),
+}));
+
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -53,7 +67,7 @@ describe('App', () => {
       screen.getByRole('region', { name: 'DrawTake 录制控件' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '开始录制' }),
+      screen.getByRole('button', { name: '录制' }),
     ).toBeInTheDocument();
     // 发布素材按钮不再显示（无预览时）
     expect(
@@ -138,18 +152,22 @@ describe('App', () => {
     try {
       render(<App />);
 
-      fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+      // 点击"录制"按钮打开录制范围框
+      fireEvent.click(screen.getByRole('button', { name: '录制' }));
 
       expect(
         screen.getByRole('dialog', { name: '确认录制范围' }),
       ).toBeInTheDocument();
       expect(createRecordingSession).not.toHaveBeenCalled();
 
+      // 点击"开始录制"按钮触发倒计时
+      fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+
       act(() => {
         vi.advanceTimersByTime(3000);
       });
 
-      expect(createRecordingSession).not.toHaveBeenCalled();
+      expect(createRecordingSession).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
@@ -158,7 +176,10 @@ describe('App', () => {
   it('cancels the recording range preview without starting a recording', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+    // 点击"录制"按钮打开录制范围框
+    fireEvent.click(screen.getByRole('button', { name: '录制' }));
+
+    // 点击"取消"按钮关闭录制范围框
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
 
     expect(
@@ -185,7 +206,8 @@ describe('App', () => {
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     expect(await screen.findByLabelText('摄像头真人预览')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+    // 点击"录制"按钮打开录制范围框
+    fireEvent.click(screen.getByRole('button', { name: '录制' }));
 
     expect(screen.queryByLabelText('摄像头真人预览')).not.toBeInTheDocument();
     expect(screen.getByLabelText('录制范围内摄像头预览')).toBeInTheDocument();
@@ -226,13 +248,12 @@ describe('App', () => {
     try {
       unmountApp = render(<App />).unmount;
 
+      // 点击"录制"按钮打开录制范围框
+      fireEvent.click(screen.getByRole('button', { name: '录制' }));
+
+      // 点击 RecordingDock 中的"开始录制"按钮触发倒计时
       fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
-      fireEvent.click(
-        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
-          'button',
-          { name: '开始录制' },
-        ),
-      );
+
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -256,13 +277,13 @@ describe('App', () => {
         'src',
         'blob:drawtake-preview',
       );
-      expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
         'href',
         'blob:drawtake-preview',
       );
-      expect(screen.getByRole('link', { name: '下载 WebM' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: '下载 MP4' })).toHaveAttribute(
         'download',
-        'drawtake-recording.webm',
+        'drawtake-recording.mp4',
       );
 
       fireEvent.click(screen.getByRole('button', { name: '关闭' }));
@@ -315,13 +336,12 @@ describe('App', () => {
     try {
       unmountApp = render(<App />).unmount;
 
+      // 点击"录制"按钮打开录制范围框
+      fireEvent.click(screen.getByRole('button', { name: '录制' }));
+
+      // 点击 RecordingDock 中的"开始录制"按钮触发倒计时
       fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
-      fireEvent.click(
-        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
-          'button',
-          { name: '开始录制' },
-        ),
-      );
+
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -335,7 +355,7 @@ describe('App', () => {
         '录制结果为空，请重新录制。',
       );
       expect(
-        screen.queryByRole('link', { name: '下载 WebM' }),
+        screen.queryByRole('link', { name: '下载 MP4' }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
     } finally {
@@ -406,13 +426,12 @@ describe('App', () => {
         expect.stringContaining('"cursorHighlightEnabled":false'),
       );
 
+      // 点击"录制"按钮打开录制范围框
+      fireEvent.click(screen.getByRole('button', { name: '录制' }));
+
+      // 点击 RecordingDock 中的"开始录制"按钮触发倒计时
       fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
-      fireEvent.click(
-        within(screen.getByRole('dialog', { name: '确认录制范围' })).getByRole(
-          'button',
-          { name: '开始录制' },
-        ),
-      );
+
       act(() => {
         vi.advanceTimersByTime(3000);
       });
@@ -511,7 +530,8 @@ describe('App', () => {
     fireEvent.click(screen.getByLabelText('切换摄像头'));
     await screen.findByLabelText('摄像头真人预览');
 
-    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
+    // 点击"录制"按钮打开录制范围框
+    fireEvent.click(screen.getByRole('button', { name: '录制' }));
 
     // CameraBubble 卸载，但媒体流不应停止
     expect(cameraStop).not.toHaveBeenCalled();
