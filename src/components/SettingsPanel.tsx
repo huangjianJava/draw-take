@@ -3,6 +3,10 @@ import type {
   AspectRatioPreset,
   RecordingSettings,
 } from '../features/settings/recordingSettings';
+import {
+  RESOLUTION_LEVELS,
+  QUALITY_LEVELS,
+} from '../features/settings/recordingSettings';
 
 interface SettingsPanelProps {
   isOpen: boolean;
@@ -81,6 +85,71 @@ export default function SettingsPanel({
                   </span>
                 </button>
               ))}
+            </div>
+          </section>
+
+          {/* 输出规格 */}
+          <section
+            className="settings-section"
+            aria-labelledby="output-specs-title"
+          >
+            <h3 id="output-specs-title" className="settings-section-title">
+              输出规格
+            </h3>
+
+            {/* 分辨率选择 */}
+            <div className="settings-option-group">
+              <span className="settings-option-group-label">分辨率</span>
+              <div className="settings-option-buttons">
+                {RESOLUTION_LEVELS.map((level) => (
+                  <button
+                    key={level}
+                    className={`settings-option-button ${settings.resolution === level ? 'active' : ''}`}
+                    type="button"
+                    aria-pressed={settings.resolution === level}
+                    onClick={() => {
+                      onSettingsChange({
+                        ...settings,
+                        resolution: level,
+                      });
+                    }}
+                  >
+                    {level}
+                    {level === '1080p' && '（推荐）'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 画质选择 */}
+            <div className="settings-option-group">
+              <span className="settings-option-group-label">画质</span>
+              <div className="settings-option-buttons">
+                {QUALITY_LEVELS.map((level) => {
+                  const labels = {
+                    high: '高',
+                    balanced: '平衡',
+                    low: '低',
+                  };
+                  return (
+                    <button
+                      key={level}
+                      className={`settings-option-button ${settings.quality === level ? 'active' : ''}`}
+                      type="button"
+                      aria-pressed={settings.quality === level}
+                      onClick={() => {
+                        onSettingsChange({
+                          ...settings,
+                          quality: level,
+                        });
+                      }}
+                    >
+                      {labels[level]}
+                      {level === 'balanced' && '（推荐）'}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </section>
 
