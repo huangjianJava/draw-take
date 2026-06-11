@@ -235,24 +235,6 @@ function RecordingRangePreview({
             />
           </button>
         ) : null}
-        {!isRecording && (
-          <div className="recording-range-actions-inline">
-            <button
-              className="recording-range-secondary"
-              type="button"
-              onClick={onCancel}
-            >
-              取消
-            </button>
-            <button
-              className="recording-range-primary"
-              type="button"
-              onClick={onConfirm}
-            >
-              开始录制
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

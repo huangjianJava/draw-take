@@ -68,7 +68,7 @@ function createLoaderInstance(): FFmpegLoaderInstance {
         loaded = true;
         loading = false;
         return { success: true };
-      } catch (error) {
+      } catch {
         loading = false;
         return {
           success: false,

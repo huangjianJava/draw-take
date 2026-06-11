@@ -1,6 +1,6 @@
 // src/features/recording/encoders/types.test.ts
 import { describe, it, expect } from 'vitest';
-import type { EncoderOptions, VideoEncoderInterface } from './types';
+import type { EncoderOptions } from './types';
 
 describe('EncoderOptions type', () => {
   it('should accept valid encoder options', () => {

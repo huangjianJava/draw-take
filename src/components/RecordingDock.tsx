@@ -10,7 +10,10 @@ type RecordingDockProps = {
   isPreviewReady?: boolean;
   recordingError?: string;
   shouldStartCountdown?: boolean;
+  isRangePreviewOpen?: boolean;
   onRecordingIntent?: () => void;
+  onRecordingConfirm?: () => void;
+  onCancelRangePreview?: () => void;
   onRecordingStart?: () => void;
   onRecordingStop?: () => void;
   onRetry?: () => void;
@@ -39,7 +42,10 @@ function RecordingDock({
   isPreviewReady = false,
   recordingError,
   shouldStartCountdown = false,
+  isRangePreviewOpen = false,
   onRecordingIntent,
+  onRecordingConfirm,
+  onCancelRangePreview,
   onRecordingStart,
   onRecordingStop,
   onRetry,
@@ -298,14 +304,28 @@ function RecordingDock({
       >
         <Settings size={16} aria-hidden="true" />
       </button>
+      {isRangePreviewOpen && onCancelRangePreview ? (
+        <button
+          className="recording-cancel-button"
+          type="button"
+          aria-label="取消"
+          onClick={onCancelRangePreview}
+        >
+          取消
+        </button>
+      ) : null}
       <button
         className="recording-start-button"
         type="button"
-        aria-label="开始录制"
-        onClick={onRecordingIntent ?? startCountdown}
+        aria-label={isRangePreviewOpen ? '开始录制' : '录制'}
+        onClick={
+          isRangePreviewOpen
+            ? (onRecordingConfirm ?? startCountdown)
+            : (onRecordingIntent ?? startCountdown)
+        }
       >
         <Video size={16} aria-hidden="true" />
-        开始录制
+        {isRangePreviewOpen ? '开始录制' : '录制'}
       </button>
     </section>
   );

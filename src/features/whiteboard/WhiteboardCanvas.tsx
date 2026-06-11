@@ -1,5 +1,5 @@
 import { Excalidraw } from '@excalidraw/excalidraw';
-import type { ExcalidrawProps } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawProps, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import '@excalidraw/excalidraw/index.css';
 import {
@@ -35,6 +35,7 @@ const APP_STATE_KEYS_TO_SAVE = [
 type WhiteboardCanvasProps = {
   storage?: WhiteboardSceneStorage;
   saveDelayMs?: number;
+  onExcalidrawAPIReady?: (api: ExcalidrawImperativeAPI) => void;
 };
 
 type ExcalidrawOnChange = NonNullable<ExcalidrawProps['onChange']>;
@@ -56,6 +57,7 @@ function pickAppStateForStorage(
 function WhiteboardCanvas({
   storage = whiteboardSceneStorage,
   saveDelayMs = DEFAULT_SAVE_DELAY_MS,
+  onExcalidrawAPIReady,
 }: WhiteboardCanvasProps) {
   const [initialScene, setInitialScene] =
     useState<StoredWhiteboardScene | null>();
@@ -138,7 +140,11 @@ function WhiteboardCanvas({
   return (
     <section className="whiteboard-canvas" aria-label="DrawTake 白板画布">
       {initialScene !== undefined ? (
-        <Excalidraw initialData={initialScene} onChange={scheduleSave} />
+        <Excalidraw
+          initialData={initialScene}
+          onChange={scheduleSave}
+          excalidrawAPI={onExcalidrawAPIReady}
+        />
       ) : null}
       {saveError ? (
         <p className="whiteboard-save-warning" role="status">

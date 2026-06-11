@@ -10,8 +10,6 @@ import {
   RESOLUTION_MAP,
   BITRATE_MAP,
   getEncoderOptions,
-  type ResolutionLevel,
-  type QualityLevel,
 } from './recordingSettings';
 
 describe('recordingSettings', () => {

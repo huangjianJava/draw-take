@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { exportToCanvas } from '@excalidraw/excalidraw';
+import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { getCameraAvatarLayout } from './cameraAvatarLayout';
 import {
   getRecordingCameraOverlayCanvasLayout,
@@ -7,6 +9,7 @@ import {
 
 type RecordingCanvasProps = {
   isRecording: boolean;
+  excalidrawAPI?: ExcalidrawImperativeAPI | null;
   cameraStream?: MediaStream;
   cameraOverlayPosition?: RecordingCameraOverlayPosition;
   cursorHighlightEnabled?: boolean;
@@ -52,6 +55,7 @@ function drawWhiteboardCanvases(
 
 function RecordingCanvas({
   isRecording,
+  excalidrawAPI,
   cameraStream,
   cameraOverlayPosition,
   cursorHighlightEnabled = true, // 默认启用光标高亮
@@ -61,6 +65,7 @@ function RecordingCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cursorPositionRef = useRef<CursorPosition | null>(null);
+  const whiteboardCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     onCanvasReady(canvasRef.current);
@@ -71,10 +76,60 @@ function RecordingCanvas({
   }, [onCanvasReady]);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.srcObject = cameraStream ?? null;
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (cameraStream) {
+      video.srcObject = cameraStream;
+      // 确保视频开始播放（某些浏览器可能阻止 autoplay）
+      const playPromise = video.play?.();
+      if (playPromise) {
+        playPromise.catch(() => {
+          // autoplay 可能被浏览器阻止，忽略错误
+        });
+      }
+    } else {
+      video.srcObject = null;
     }
   }, [cameraStream]);
+
+  // 定期从 Excalidraw API 导出白板内容
+  useEffect(() => {
+    if (!isRecording || !excalidrawAPI) {
+      return undefined;
+    }
+
+    let exportIntervalId: number;
+
+    const exportWhiteboard = async () => {
+      try {
+        const elements = excalidrawAPI.getSceneElements();
+        const appState = excalidrawAPI.getAppState();
+        const files = excalidrawAPI.getFiles();
+
+        const exportedCanvas = await exportToCanvas({
+          elements,
+          appState,
+          files,
+          maxWidthOrHeight: Math.max(canvasSize.width, canvasSize.height),
+        });
+
+        whiteboardCanvasRef.current = exportedCanvas;
+      } catch (error) {
+        console.error('Failed to export whiteboard canvas:', error);
+      }
+    };
+
+    // 立即导出一次
+    exportWhiteboard();
+
+    // 每100ms导出一次（足够频繁以捕捉快速绘制）
+    exportIntervalId = window.setInterval(exportWhiteboard, 100);
+
+    return () => {
+      window.clearInterval(exportIntervalId);
+    };
+  }, [isRecording, excalidrawAPI, canvasSize]);
 
   useEffect(() => {
     const whiteboard =
@@ -131,7 +186,22 @@ function RecordingCanvas({
       context.clearRect(0, 0, canvas.width, canvas.height);
       context.fillStyle = '#ffffff';
       context.fillRect(0, 0, canvas.width, canvas.height);
-      drawWhiteboardCanvases(context, canvas);
+
+      // 使用导出的白板 canvas 或从 DOM 查找（后备方案）
+      const whiteboardCanvas = whiteboardCanvasRef.current;
+      if (whiteboardCanvas) {
+        context.drawImage(
+          whiteboardCanvas,
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+      } else {
+        // 后备方案：从 DOM 查找 canvas（如果 excalidrawAPI 不可用）
+        drawWhiteboardCanvases(context, canvas);
+      }
+
       const cursorPosition = cursorPositionRef.current;
 
       // 只有当光标高亮功能启用且存在光标位置时才绘制高亮
@@ -178,17 +248,33 @@ function RecordingCanvas({
         );
         context.clip();
 
-        context.save();
-        context.translate(cameraLayout.centerX * 2, 0);
-        context.scale(-1, 1);
-        context.drawImage(
-          videoRef.current,
-          cameraLayout.centerX - cameraLayout.width / 2,
-          cameraLayout.centerY - cameraLayout.height / 2,
-          cameraLayout.width,
-          cameraLayout.height,
-        );
-        context.restore();
+        // 实现类似 object-fit: cover 的裁剪逻辑
+        const video = videoRef.current;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+
+        if (vw > 0 && vh > 0) {
+          // 从视频帧中心裁剪正方形区域，保持宽高比
+          const cropSize = Math.min(vw, vh);
+          const sx = (vw - cropSize) / 2;
+          const sy = (vh - cropSize) / 2;
+
+          context.save();
+          context.translate(cameraLayout.centerX * 2, 0);
+          context.scale(-1, 1);
+          context.drawImage(
+            video,
+            sx,
+            sy,
+            cropSize,
+            cropSize,
+            cameraLayout.centerX - cameraLayout.width / 2,
+            cameraLayout.centerY - cameraLayout.height / 2,
+            cameraLayout.width,
+            cameraLayout.height,
+          );
+          context.restore();
+        }
 
         context.restore();
       }

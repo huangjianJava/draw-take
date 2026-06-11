@@ -169,6 +169,10 @@ describe('RecordingCanvas', () => {
         translate,
       } as unknown as CanvasRenderingContext2D);
 
+    // Mock video element properties for object-fit: cover calculation
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(1080);
+
     try {
       const { unmount } = render(
         <RecordingCanvas
@@ -185,12 +189,17 @@ describe('RecordingCanvas', () => {
       expect(roundRect).toHaveBeenCalledWith(32, 32, 144, 144, 12);
       expect(translate).toHaveBeenCalledWith(208, 0);
       expect(scale).toHaveBeenCalledWith(-1, 1);
+      // 9-parameter drawImage with center crop (1920x1080 -> 1080x1080 crop)
       expect(drawImage).toHaveBeenCalledWith(
         expect.any(HTMLVideoElement),
-        32,
-        32,
-        144,
-        144,
+        420, // sx = (1920 - 1080) / 2
+        0,   // sy = (1080 - 1080) / 2
+        1080, // cropSize = min(1920, 1080)
+        1080,
+        32,  // target x
+        32,  // target y
+        144, // target width
+        144, // target height
       );
 
       unmount();
@@ -198,6 +207,8 @@ describe('RecordingCanvas', () => {
       requestAnimationFrameSpy.mockRestore();
       cancelAnimationFrameSpy.mockRestore();
       getContextSpy.mockRestore();
+      vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockRestore();
+      vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockRestore();
     }
   });
 
@@ -230,6 +241,10 @@ describe('RecordingCanvas', () => {
         translate,
       } as unknown as CanvasRenderingContext2D);
 
+    // Mock video element properties for object-fit: cover calculation
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(1080);
+
     try {
       const { unmount } = render(
         <RecordingCanvas
@@ -243,12 +258,17 @@ describe('RecordingCanvas', () => {
 
       expect(translate).toHaveBeenCalledWith(2352, 0);
       expect(scale).toHaveBeenCalledWith(-1, 1);
+      // 9-parameter drawImage with center crop (1920x1080 -> 1080x1080 crop)
       expect(drawImage).toHaveBeenCalledWith(
         expect.any(HTMLVideoElement),
-        1104,
-        544,
-        144,
-        144,
+        420, // sx = (1920 - 1080) / 2
+        0,   // sy = (1080 - 1080) / 2
+        1080, // cropSize = min(1920, 1080)
+        1080,
+        1104, // target x
+        544,  // target y
+        144,  // target width
+        144,  // target height
       );
 
       unmount();
@@ -256,6 +276,8 @@ describe('RecordingCanvas', () => {
       requestAnimationFrameSpy.mockRestore();
       cancelAnimationFrameSpy.mockRestore();
       getContextSpy.mockRestore();
+      vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockRestore();
+      vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockRestore();
     }
   });
 

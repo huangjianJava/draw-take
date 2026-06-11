@@ -25,7 +25,7 @@ export class FFmpegEncoder implements VideoEncoderInterface {
     this.frameCount = 0;
   }
 
-  addFrame(canvas: HTMLCanvasElement): void {
+  addFrame(_canvas: HTMLCanvasElement): void {
     if (!this.initialized) {
       throw new Error('Encoder not initialized');
     }

@@ -42,7 +42,7 @@ export class WebCodecsEncoder implements VideoEncoderInterface {
 
     // Initialize video encoder
     this.videoEncoder = new VideoEncoder({
-      output: (chunk: EncodedVideoChunk, metadata: EncodedVideoChunkMetadata) => {
+      output: (chunk: EncodedVideoChunk, _metadata: EncodedVideoChunkMetadata) => {
         this.handleEncodedVideoChunk(chunk);
       },
       error: (error: DOMException) => {

@@ -46,26 +46,6 @@ describe('RecordingRangePreview', () => {
     expect(screen.getByText('1080 x 1440')).toBeInTheDocument();
   });
 
-  it('notifies when the user confirms or cancels the range preview', () => {
-    const onCancel = vi.fn();
-    const onConfirm = vi.fn();
-
-    render(
-      <RecordingRangePreview
-        canvasSize={{ width: 720, height: 1280 }}
-        aspectRatioPreset={defaultPreset}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: '取消' }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: '开始录制' }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-
   it('shows a camera preview inside the recording frame when the camera is ready', () => {
     const stream = {
       getTracks: vi.fn(() => []),
